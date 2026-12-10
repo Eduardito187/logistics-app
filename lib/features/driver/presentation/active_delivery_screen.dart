@@ -11,7 +11,9 @@ import '../domain/entities/route_navigation.dart';
 import '../domain/route_progress.dart';
 import 'controllers/driver_controllers.dart';
 import 'controllers/locally_settled_stops.dart';
+import 'controllers/locally_skipped_stops.dart';
 import 'driver_vehicle_gate.dart';
+import 'widgets/active_delivery/auto_arrival_reporter.dart';
 import 'widgets/active_delivery/delivery_actions_bar.dart';
 import 'widgets/active_delivery/delivery_help_sheet.dart';
 import 'widgets/active_delivery/delivery_map.dart';
@@ -68,7 +70,8 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
           value: route,
           onRetry: () => ref.invalidate(driverRouteProvider),
           data: (data) {
-            final stop = currentStopOf(data, settled);
+            final skipped = ref.watch(locallySkippedStopsProvider);
+            final stop = currentStopOf(data, settled, skipped);
             if (stop == null) {
               // La ruta PARECE terminada. Puede ser un estado STALE: el prefetch
               // del inicio cacheó un fetch transitorio del backend (sin parada
@@ -119,6 +122,20 @@ class _ActiveDelivery extends ConsumerWidget {
               Positioned.fill(
                 child: DeliveryMap(route: route, stop: stop),
               ),
+              // Efecto invisible: reporta la llegada por geocerca UNA vez al
+              // entrar en el radio server-driven de la parada en curso. Va
+              // POSICIONADO en una esquina de 0×0 a propósito: como hijo SUELTO
+              // (sin posicionar) del Stack interfería con el hit-test de los
+              // botones flotantes del mapa (zoom, seguir, "Ayuda"), que dejaban
+              // de recibir el toque. Posicionado y de tamaño cero no pinta, no
+              // ocupa espacio y no toca; solo escucha el GPS para el POST.
+              Positioned(
+                left: 0,
+                top: 0,
+                width: 0,
+                height: 0,
+                child: AutoArrivalReporter(route: route, stop: stop),
+              ),
               Positioned(
                 top: topInset + 8,
                 left: 12,
@@ -128,12 +145,16 @@ class _ActiveDelivery extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        // "X" SIEMPRE visible (cierra o vuelve al Inicio).
-                        MapRoundButton(
-                          tooltip: 'Cerrar',
-                          icon: AppIcon.close,
-                          onPressed: () => _closeOrHome(context, ref),
-                        ),
+                        // "X" SOLO cuando la pantalla se abrió EMPUJADA (se puede
+                        // volver atrás). Como pestaña central del inicio
+                        // (seguimiento del chofer) NO se muestra: la salida es la
+                        // barra de navegación, y una "X" ahí confundía.
+                        if (Navigator.of(context).canPop())
+                          MapRoundButton(
+                            tooltip: 'Cerrar',
+                            icon: AppIcon.close,
+                            onPressed: () => _closeOrHome(context, ref),
+                          ),
                         const Spacer(),
                         // "Ayuda" a la DERECHA (llamar, navegar, reportar).
                         MapPillButton(
@@ -182,7 +203,13 @@ class _LiveStatusCardState extends ConsumerState<_LiveStatusCard> {
     final route = widget.route;
     final stop = widget.stop;
     final fix = ref.watch(deliveryDriverFixProvider).value;
-    final remaining = remainingToStop(route, stop, fix);
+    var remaining = remainingToStop(route, stop, fix);
+    // Fuera de ruta: manda la verdad del backend (misma que ve el supervisor,
+    // con histéresis) cuando la informa; si no (sin deploy), la medición local.
+    final backendOffRoute = route.offRoute;
+    if (remaining != null && backendOffRoute != null) {
+      remaining = remaining.withOffRoute(backendOffRoute);
+    }
     // Avance item por item (incluye lo resuelto en este teléfono): misma fuente
     // que el resumen y la lista, para que la barra no se contradiga.
     final settled = ref.watch(locallySettledStopsProvider);
@@ -264,18 +291,20 @@ class _RouteFinished extends ConsumerWidget {
     return SafeArea(
       child: Column(
         children: [
-          // "X" SIEMPRE visible, consistente con la entrega en curso.
-          Align(
-            alignment: Alignment.topLeft,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: MapRoundButton(
-                tooltip: 'Cerrar',
-                icon: AppIcon.close,
-                onPressed: () => _closeOrHome(context, ref),
+          // "X" solo si se abrió empujada (no como pestaña central del inicio),
+          // consistente con la entrega en curso.
+          if (Navigator.of(context).canPop())
+            Align(
+              alignment: Alignment.topLeft,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: MapRoundButton(
+                  tooltip: 'Cerrar',
+                  icon: AppIcon.close,
+                  onPressed: () => _closeOrHome(context, ref),
+                ),
               ),
             ),
-          ),
           Expanded(
             child: EmptyState(
               icon: AppIcon.deliverScan,

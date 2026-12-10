@@ -6,6 +6,7 @@ import '../../../../core/api/models/corridor_type.dart';
 import '../../../../core/api/models/settlement.dart';
 import '../../../../core/api/models/tariff.dart';
 import '../../../../core/api/models/vehicle_class.dart';
+import '../../domain/models/carrier_corridor.dart';
 import '../../domain/repositories/carrier_repository.dart';
 import '../datasources/carrier_remote_data_source.dart';
 
@@ -22,6 +23,10 @@ class CarrierRepositoryImpl implements CarrierRepository {
   @override
   Future<List<Settlement>> listSettlements(String carrierId) =>
       _remote.listSettlements(carrierId);
+
+  @override
+  Future<List<CarrierCorridor>> listCorridors(String carrierId) =>
+      _remote.listCorridors(carrierId);
 
   @override
   Future<Settlement> getSettlement(String settlementId) =>

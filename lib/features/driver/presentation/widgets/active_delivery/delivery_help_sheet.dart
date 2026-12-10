@@ -7,9 +7,11 @@ import 'package:go_router/go_router.dart';
 import '../../../../../core/api/export.dart';
 import '../../../../../core/icons/icons.dart';
 import '../../../../../core/map/map_launcher.dart';
+import '../../carrier_handoff_screen.dart';
 import '../../controllers/driver_controllers.dart';
 import '../../failed_delivery_screen.dart';
 import '../../report_issue_screen.dart';
+import '../../skip_stop_actions.dart';
 import 'delivery_actions_bar.dart';
 import 'delivery_contact.dart';
 
@@ -34,6 +36,17 @@ Future<void> showDeliveryHelpSheet(
       onScanUnits: () => unawaited(
         openDeliveryStep(context, ref, stop, unloadScreenFor(stop)),
       ),
+      onSkipStop: () => unawaited(
+        showSkipStopSheet(
+          context,
+          ref,
+          stop: stop,
+          onDone: () => ref.invalidate(driverRouteProvider),
+        ),
+      ),
+      onCarrierHandoff: () => unawaited(
+        openDeliveryStep(context, ref, stop, CarrierHandoffScreen(stop: stop)),
+      ),
       onFailedDelivery: () => unawaited(
         openDeliveryStep(context, ref, stop, FailedDeliveryScreen(stop: stop)),
       ),
@@ -52,6 +65,8 @@ class DeliveryHelpSheet extends ConsumerWidget {
     super.key,
     required this.stop,
     required this.onScanUnits,
+    required this.onSkipStop,
+    required this.onCarrierHandoff,
     required this.onFailedDelivery,
     required this.onReportIssue,
     required this.onOpenRoute,
@@ -59,6 +74,8 @@ class DeliveryHelpSheet extends ConsumerWidget {
 
   final DriverRouteStop stop;
   final VoidCallback onScanUnits;
+  final VoidCallback onSkipStop;
+  final VoidCallback onCarrierHandoff;
   final VoidCallback onFailedDelivery;
   final VoidCallback onReportIssue;
   final void Function(String path) onOpenRoute;
@@ -120,6 +137,19 @@ class DeliveryHelpSheet extends ConsumerWidget {
               title: 'Escanear productos',
               subtitle: 'QR o código de barras de las etiquetas',
               onTap: () => closeThen(onScanUnits),
+            ),
+            _HelpTile(
+              icon: AppIcon.arrowForward,
+              title: 'Saltar parada',
+              subtitle: 'Seguir con la siguiente y volver después',
+              onTap: () => closeThen(onSkipStop),
+            ),
+            _HelpTile(
+              icon: AppIcon.load,
+              title: 'Entregar al transportista',
+              subtitle:
+                  'El transportista hace la entrega final (no al cliente)',
+              onTap: () => closeThen(onCarrierHandoff),
             ),
             const Divider(height: 24),
             Padding(

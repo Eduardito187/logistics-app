@@ -60,7 +60,13 @@ class _UpdateRequiredScreenState extends ConsumerState<UpdateRequiredScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final gate = ref.watch(versionGateProvider);
-    final uri = Uri.tryParse(ref.watch(appUpdateUrlProvider).trim());
+    // El backend puede informar la URL en el cuerpo del 426 (`update_url`); si
+    // no, se usa la de compilación (`APP_UPDATE_URL`).
+    final backendUrl = gate.updateUrl;
+    final rawUrl = (backendUrl != null && backendUrl.trim().isNotEmpty)
+        ? backendUrl.trim()
+        : ref.watch(appUpdateUrlProvider).trim();
+    final uri = Uri.tryParse(rawUrl);
     final canOpen = uri != null && uri.hasScheme;
 
     return PopScope(

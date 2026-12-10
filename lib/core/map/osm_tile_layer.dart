@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_config.dart';
+import '../remote_config/remote_config_controller.dart';
 import 'tile_cache.dart';
 
 export 'tile_cache.dart' show kMapUserAgent, kMapUserAgentPackageName;
@@ -46,11 +48,18 @@ const int kMapPanBuffer = 0;
 /// comparten un único cliente HTTP; sin carpeta de la app (tests) se piden a
 /// la red sin caché.
 ///
+/// La URL por defecto es la de compilación ([AppConfig.mapTilesUrl]); pásese
+/// [urlTemplate] para usar la que entrega el backend (`map.tile_url`).
+///
 /// Igual conviene [OsmTileLayer] en widgets que se reconstruyen seguido: así
 /// la `TileLayer` no se recrea en cada `build`.
-TileLayer buildOsmTileLayer({int? maxNativeZoom, double? maxZoom}) {
+TileLayer buildOsmTileLayer({
+  int? maxNativeZoom,
+  double? maxZoom,
+  String? urlTemplate,
+}) {
   return TileLayer(
-    urlTemplate: AppConfig.mapTilesUrl,
+    urlTemplate: urlTemplate ?? AppConfig.mapTilesUrl,
     tileProvider: CachedOsmTileProvider(),
     userAgentPackageName: kMapUserAgentPackageName,
     retinaMode: false,
@@ -68,16 +77,27 @@ TileLayer buildOsmTileLayer({int? maxNativeZoom, double? maxZoom}) {
 /// Equivale a [buildOsmTileLayer] pero conserva la misma `TileLayer` aunque
 /// el padre se reconstruya, p. ej. al llegar posiciones
 /// nuevas de la flota. Uso: `children: [const OsmTileLayer(), MarkerLayer(...)]`.
-class OsmTileLayer extends StatefulWidget {
+class OsmTileLayer extends ConsumerStatefulWidget {
   const OsmTileLayer({super.key});
 
   @override
-  State<OsmTileLayer> createState() => _OsmTileLayerState();
+  ConsumerState<OsmTileLayer> createState() => _OsmTileLayerState();
 }
 
-class _OsmTileLayerState extends State<OsmTileLayer> {
-  late final TileLayer _layer = buildOsmTileLayer();
+class _OsmTileLayerState extends ConsumerState<OsmTileLayer> {
+  TileLayer? _layer;
+  String? _url;
 
   @override
-  Widget build(BuildContext context) => _layer;
+  Widget build(BuildContext context) {
+    // La URL server-driven (`map.tile_url`) puede cambiar una vez al arrancar
+    // (defaults → backend). La `TileLayer` se reconstruye SOLO si cambió la URL,
+    // no en cada rebuild del padre (p. ej. al llegar posiciones de la flota).
+    final url = ref.watch(mapTileUrlProvider);
+    if (_layer == null || url != _url) {
+      _url = url;
+      _layer = buildOsmTileLayer(urlTemplate: url);
+    }
+    return _layer!;
+  }
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/export.dart';
 import '../../../core/icons/icons.dart';
 import '../../../core/layout/adaptive_card_rows.dart';
+import '../../../core/text/order_reference.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/status_pill.dart';
@@ -73,7 +74,11 @@ class LoadScanScreen extends ConsumerWidget {
                 // La entrega ya trae cliente y pedido; la hoja de ruta es el
                 // respaldo (backend anterior).
                 final customer = delivery.customerName ?? stop?.customerName;
-                final order = delivery.orderReference ?? stop?.orderReference;
+                // Código de pedido (corto si el backend solo mandó UUID).
+                final order = firstOrderCode([
+                  delivery.orderReference,
+                  stop?.orderReference,
+                ]);
                 final scans =
                     '${effectiveScanCount(delivery, loaded[delivery.shipmentId])} escaneo(s)';
                 return Card(

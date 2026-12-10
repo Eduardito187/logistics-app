@@ -12,6 +12,7 @@ import '../../../core/layout/breakpoints.dart';
 import '../../../core/layout/responsive_body.dart';
 import '../../../core/labels/label_format_exception.dart';
 import '../../../core/labels/signed_label.dart';
+import '../../../core/text/order_reference.dart';
 import '../../../core/location/location_service.dart';
 import '../../../core/media/photo_picker.dart';
 import '../../../core/offline/offline_queue.dart';
@@ -80,6 +81,30 @@ class _PodScreenState extends ConsumerState<PodScreen> {
   Uint8List? _signature;
   bool _busy = false;
 
+  /// Cobro CONTRA ENTREGA (COD). El contrato NO expone el monto COD en los
+  /// datos de la parada/entrega que consume la app (brecha de datos): por eso
+  /// la sección es OPT-IN. Si el chofer marca que la entrega cobra, se captura
+  /// método, monto y moneda, y el POD viaja con `payment` (por Dio directo, ya
+  /// que el DTO generado no modela `payment`).
+  bool _codDue = false;
+  String _codMethod = 'cash';
+  final TextEditingController _codAmount = TextEditingController();
+  static const String _codCurrency = 'BOB';
+
+  /// Métodos de pago admitidos por el backend (COD).
+  static const List<({String code, String label})> _codMethods = [
+    (code: 'cash', label: 'Efectivo'),
+    (code: 'qr', label: 'QR'),
+    (code: 'transfer', label: 'Transferencia'),
+    (code: 'card', label: 'Tarjeta'),
+  ];
+
+  @override
+  void dispose() {
+    _codAmount.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -133,7 +158,9 @@ class _PodScreenState extends ConsumerState<PodScreen> {
     final canClose =
         _unitIds.isNotEmpty &&
         (_expectedCount == null || _unitIds.length >= _expectedCount!);
-    final ready = canClose && _confirmation != null && _photo != null;
+    // Con COD marcado, hace falta un monto válido para poder registrar.
+    final codOk = !_codDue || _codAmountCents() != null;
+    final ready = canClose && _confirmation != null && _photo != null && codOk;
     // Se deja de ESCANEAR solo cuando se CONOCE el total y ya se llegó. Si el
     // total es desconocido (el backend no lo expone), NUNCA se corta el escaneo:
     // así un pedido de N productos se puede seguir escaneando (bug: antes se
@@ -142,6 +169,29 @@ class _PodScreenState extends ConsumerState<PodScreen> {
         _expectedCount != null && _unitIds.length >= _expectedCount!;
     return Scaffold(
       appBar: AppBar(title: const Text('Comprobante de entrega')),
+      // Botón fijo al pie: visible en todo momento, sin tener que scrollear
+      // hasta el final de la lista para registrar la entrega.
+      bottomNavigationBar: Material(
+        elevation: 8,
+        color: Theme.of(context).colorScheme.surface,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            child: SizedBox(
+              height: 56,
+              child: FilledButton.icon(
+                onPressed: ready && !_busy ? _register : null,
+                icon: AnimatedAppIcon(
+                  AppIcon.success,
+                  state: _busy ? AppIconState.loading : AppIconState.idle,
+                ),
+                label: const Text('Registrar entrega'),
+              ),
+            ),
+          ),
+        ),
+      ),
       body: ResponsiveBody(
         maxWidth: AppBreakpoints.maxFormWidth,
         child: ListView(
@@ -286,15 +336,57 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: ready && !_busy ? _register : null,
-              icon: AnimatedAppIcon(
-                AppIcon.success,
-                state: _busy ? AppIconState.loading : AppIconState.idle,
+            const SizedBox(height: 16),
+            SectionCard(
+              title: '5. Cobro contra entrega (opcional)',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Esta entrega cobra contra entrega'),
+                    value: _codDue,
+                    onChanged: _busy
+                        ? null
+                        : (value) => setState(() => _codDue = value),
+                  ),
+                  if (_codDue) ...[
+                    const SizedBox(height: 8),
+                    const Text('Método de cobro'),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final m in _codMethods)
+                          ChoiceChip(
+                            label: Text(m.label),
+                            selected: _codMethod == m.code,
+                            onSelected: _busy
+                                ? null
+                                : (_) => setState(() => _codMethod = m.code),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      enabled: !_busy,
+                      controller: _codAmount,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Monto a cobrar ($_codCurrency)',
+                        hintText: 'Ej: 150.00',
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ],
+                ],
               ),
-              label: const Text('Registrar entrega'),
             ),
+            // El botón "Registrar entrega" va fijo al pie (bottomNavigationBar),
+            // no acá: así no hay que scrollear hasta el final para verlo.
           ],
         ),
       ),
@@ -314,24 +406,34 @@ class _PodScreenState extends ConsumerState<PodScreen> {
     // reimpresiones/revocaciones y, como el QR abierto no lleva firma, NUNCA se
     // rechaza por la firma. Si no se puede saber la orden (Code128), no bloquea.
     if (!_belongsByOrder(qr)) {
-      final orderRef = widget.stop.orderReference;
+      // Código de pedido para el aviso (corto si el backend solo mandó UUID).
+      final orderRef = orderCodeLabel(widget.stop.orderReference);
       showInfoSnack(
         context,
         orderRef == null
             ? 'Ese producto es de otro pedido.'
             : 'Ese producto es de otro pedido. Escaneá un producto de $orderRef.',
+        bottomClearance: kBottomActionClearance,
       );
       return;
     }
     final unitId = await verifyUnitLabel(ref, qr);
     if (!mounted) return;
     if (unitId == null) {
-      showInfoSnack(context, 'Etiqueta no válida');
+      showInfoSnack(
+        context,
+        'Etiqueta no válida',
+        bottomClearance: kBottomActionClearance,
+      );
       return;
     }
     // Mismo producto escaneado dos veces (MISMA etiqueta): avisar y no duplicar.
     if (_unitIds.contains(unitId)) {
-      showInfoSnack(context, 'Ese producto ya lo escaneaste.');
+      showInfoSnack(
+        context,
+        'Ese producto ya lo escaneaste.',
+        bottomClearance: kBottomActionClearance,
+      );
       return;
     }
     // Guardia anti-DUPLICADOS por SKU: una etiqueta distinta del MISMO producto
@@ -348,6 +450,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
           showInfoSnack(
             context,
             'Ese producto ($sku) ya está completo: esa etiqueta está duplicada.',
+            bottomClearance: kBottomActionClearance,
           );
           return;
         }
@@ -467,6 +570,29 @@ class _PodScreenState extends ConsumerState<PodScreen> {
     if (doc != null && mounted) setState(() => _document = doc);
   }
 
+  /// Monto COD en centavos desde el texto, o `null` si no es un número positivo
+  /// válido. Acepta coma o punto decimal.
+  int? _codAmountCents() {
+    final raw = _codAmount.text.trim().replaceAll(',', '.');
+    if (raw.isEmpty) return null;
+    final value = double.tryParse(raw);
+    if (value == null || value <= 0) return null;
+    return (value * 100).round();
+  }
+
+  /// Mapa `payment` del POD cuando hay COD; `null` si no aplica o el monto no es
+  /// válido. El dispatcher lo detecta y manda el POD por Dio directo.
+  Map<String, Object?>? _paymentMap() {
+    if (!_codDue) return null;
+    final cents = _codAmountCents();
+    if (cents == null) return null;
+    return {
+      'method': _codMethod,
+      'amount_cents': cents,
+      'currency': _codCurrency,
+    };
+  }
+
   Future<void> _shareDocument() async {
     final doc = _document;
     if (doc == null || _busy) return;
@@ -550,27 +676,33 @@ class _PodScreenState extends ConsumerState<PodScreen> {
       // en vez del genérico "No se pudo registrar". `onReject` solo corre en un
       // 4xx permanente dentro del presupuesto de espera.
       String? rejectDetail;
+      // Cobro COD: se adjunta a UN solo POD (el primero) para no cobrar N veces
+      // en un pedido de N productos. `null` si no hay COD.
+      final payment = _paymentMap();
       for (var i = 0; i < _unitIds.length; i++) {
+        final base = ProofOfDeliveryRequest(
+          shipmentId: widget.stop.shipmentId,
+          unitId: _unitIds[i],
+          lat: fix?.lat ?? 0,
+          lng: fix?.lng ?? 0,
+          occurredAt: now,
+          confirmation: _confirmation!,
+          // La foto va por SU cola (`enqueueDeliveryPhotoProvider`) y el
+          // backend la LIGA al envío cuando llega (queda `pod_photo_pending`
+          // hasta entonces). NUNCA mandar una ruta inventada: el backend
+          // rechaza con 422 (`errors.photo_path`) un `photo_path` que no
+          // existe en disco de evidencia. Se OMITE y la entrega sale igual
+          // (opción A, offline-first); antes mandaba `'pendiente'` y el POD
+          // fallaba con "No se pudo registrar".
+          photoPath: null,
+        ).toJson();
         outcomes.add(
           await queue.submit(
             onReject: (error) => rejectDetail ??= error.message,
             kind: 'recordProofOfDelivery',
-            payload: ProofOfDeliveryRequest(
-              shipmentId: widget.stop.shipmentId,
-              unitId: _unitIds[i],
-              lat: fix?.lat ?? 0,
-              lng: fix?.lng ?? 0,
-              occurredAt: now,
-              confirmation: _confirmation!,
-              // La foto va por SU cola (`enqueueDeliveryPhotoProvider`) y el
-              // backend la LIGA al envío cuando llega (queda `pod_photo_pending`
-              // hasta entonces). NUNCA mandar una ruta inventada: el backend
-              // rechaza con 422 (`errors.photo_path`) un `photo_path` que no
-              // existe en disco de evidencia. Se OMITE y la entrega sale igual
-              // (opción A, offline-first); antes mandaba `'pendiente'` y el POD
-              // fallaba con "No se pudo registrar".
-              photoPath: null,
-            ).toJson(),
+            payload: (i == 0 && payment != null)
+                ? {...base, 'payment': payment}
+                : base,
             label: _unitIds.length > 1
                 ? 'POD · $cliente · producto ${i + 1}/${_unitIds.length}'
                 : 'POD · $cliente',
@@ -586,7 +718,13 @@ class _PodScreenState extends ConsumerState<PodScreen> {
           ? SubmitOutcome.queued
           : SubmitOutcome.sent;
       if (!mounted) return;
-      showSubmitOutcome(context, combined, failureDetail: rejectDetail);
+      showSubmitOutcome(
+        context,
+        combined,
+        failureDetail: rejectDetail,
+        // El aviso se levanta por encima del botón fijo al pie.
+        bottomClearance: kBottomActionClearance,
+      );
       if (combined != SubmitOutcome.failed) {
         // Encolado o enviado: la parada queda resuelta en la UI ya mismo (la
         // entrega en curso pasa a la siguiente aunque no haya señal).

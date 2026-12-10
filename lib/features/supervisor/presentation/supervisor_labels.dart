@@ -1,5 +1,10 @@
 import 'package:intl/intl.dart';
 
+// `looksLikeUuid`/`readableOrderReference` viven en core/text/order_reference
+// (compartidos con el chofer); se re-exportan para quien importe este archivo.
+import '../../../core/text/order_reference.dart';
+export '../../../core/text/order_reference.dart'
+    show looksLikeUuid, readableOrderReference;
 import '../../../core/api/models/alert_severity.dart';
 import '../../../core/api/models/alert_type.dart';
 import '../../../core/api/models/plan_status.dart';
@@ -84,12 +89,12 @@ String? alertDetailText(Object? detail) {
   return null;
 }
 
-/// Título de una parada: el pedido si se conoce; si no, su posición. Nunca un
-/// identificador interno.
-String stopTitle(String? orderReference, int position) =>
-    orderReference == null || orderReference.isEmpty
-    ? 'Parada $position'
-    : 'Pedido $orderReference';
+/// Título de una parada: el pedido si se conoce y es legible; si no, su
+/// posición. Nunca un identificador interno (UUID).
+String stopTitle(String? orderReference, int position) {
+  final ref = readableOrderReference(orderReference);
+  return ref == null ? 'Parada $position' : 'Pedido $ref';
+}
 
 /// Cliente y dirección corta en una línea, o `null` si no se conoce ninguno.
 String? stopWho(String? customerName, String? shortAddress) {

@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logistics_app/core/api/models/carrier_corridor.dart' as api;
 import 'package:logistics_app/core/api/models/corridor_type.dart';
+import 'package:logistics_app/core/api/models/vehicle_class.dart';
 import 'package:logistics_app/features/carrier/domain/models/carrier_corridor.dart';
 
 import '../carrier_fixtures.dart';
@@ -87,6 +89,35 @@ void main() {
 
   test('sin liquidaciones no hay corredores', () {
     expect(CarrierCorridor.uniqueFrom([]), isEmpty);
+  });
+
+  test('fromApi mapea slugs, tipo, etiquetas y clases del catálogo', () {
+    final corridor = CarrierCorridor.fromApi(
+      const api.CarrierCorridor(
+        from: 'cd-santa-cruz',
+        to: 'store-scz-centro',
+        fromLabel: 'CD Santa Cruz',
+        toLabel: 'Tienda SCZ Centro',
+        corridorType: CorridorType.cdToStore,
+        vehicleClasses: [VehicleClass.truck, VehicleClass.trailer],
+      ),
+    );
+
+    expect(corridor.from, 'cd-santa-cruz');
+    expect(corridor.to, 'store-scz-centro');
+    expect(corridor.type, CorridorType.cdToStore);
+    expect(corridor.fromLabel, 'CD Santa Cruz');
+    expect(corridor.toLabel, 'Tienda SCZ Centro');
+    expect(corridor.vehicleClasses, [VehicleClass.truck, VehicleClass.trailer]);
+    // La identidad sigue siendo el par + tipo (etiquetas y clases no cuentan).
+    expect(
+      corridor,
+      const CarrierCorridor(
+        from: 'cd-santa-cruz',
+        to: 'store-scz-centro',
+        type: CorridorType.cdToStore,
+      ),
+    );
   });
 
   test('dos corredores con el mismo par y tipo son iguales', () {

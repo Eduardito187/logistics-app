@@ -10,6 +10,10 @@ abstract final class VersionHeaders {
   static const appVersion = 'X-App-Version';
   static const appBuild = 'X-App-Build';
 
+  /// Plataforma instalada (`android` | `ios` | `web`): el mínimo exigido por el
+  /// backend puede variar por plataforma, y `app-config` la usa en `Vary`.
+  static const appPlatform = 'X-App-Platform';
+
   /// Enviada por el backend en las respuestas `/app/*` (pedido en
   /// docs/backend-requests/2026-10-16-version-minima-app.md).
   static const minAppVersion = 'X-Min-App-Version';
@@ -22,6 +26,7 @@ class VersionGateState {
     this.current,
     this.minRequired,
     this.upgradeRequired = false,
+    this.updateUrl,
   });
 
   /// Versión instalada (`null` mientras se lee).
@@ -32,6 +37,10 @@ class VersionGateState {
 
   /// El backend respondió 426 Upgrade Required (aunque no mande la mínima).
   final bool upgradeRequired;
+
+  /// URL de actualización informada por el backend (extensión `update_url` del
+  /// cuerpo del 426). `null` = usar la de compilación (`AppConfig.appUpdateUrl`).
+  final String? updateUrl;
 
   /// Bloquear solo con certeza: versión instalada conocida y menor a la
   /// mínima, o un 426 explícito. Ante dudas (sin versión) no se bloquea: es
@@ -47,10 +56,12 @@ class VersionGateState {
     AppVersion? current,
     AppVersion? minRequired,
     bool? upgradeRequired,
+    String? updateUrl,
   }) => VersionGateState(
     current: current ?? this.current,
     minRequired: minRequired ?? this.minRequired,
     upgradeRequired: upgradeRequired ?? this.upgradeRequired,
+    updateUrl: updateUrl ?? this.updateUrl,
   );
 }
 
@@ -80,13 +91,18 @@ class VersionGateNotifier extends Notifier<VersionGateState> {
       current: state.current,
       minRequired: min,
       upgradeRequired: state.upgradeRequired,
+      updateUrl: state.updateUrl,
     );
   }
 
-  /// El backend respondió 426 Upgrade Required.
-  void reportUpgradeRequired() {
-    if (state.upgradeRequired) return;
-    state = state.copyWith(upgradeRequired: true);
+  /// El backend respondió 426 Upgrade Required. [updateUrl] es la extensión
+  /// `update_url` del cuerpo (`null` si no vino): el muro apunta ahí.
+  void reportUpgradeRequired({String? updateUrl}) {
+    final url = (updateUrl != null && updateUrl.isNotEmpty) ? updateUrl : null;
+    if (state.upgradeRequired && (url == null || url == state.updateUrl)) {
+      return;
+    }
+    state = state.copyWith(upgradeRequired: true, updateUrl: url);
   }
 }
 

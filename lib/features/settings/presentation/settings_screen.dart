@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/auth/session.dart';
+import '../../../core/auth/user_role.dart';
 import '../../../core/icons/icons.dart';
 import '../../../core/layout/nav_clearance.dart';
 import '../../../core/layout/responsive_body.dart';
@@ -54,11 +55,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             if (session?.role.usesLabelPrinter ?? false) ...[
               PrinterSection(defaultUser: _defaultPrinterUser()),
               const SizedBox(height: 12),
+              SectionCard(
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const AnimatedAppIcon(AppIcon.printing),
+                  title: const Text('Impresoras de la sede'),
+                  subtitle: const Text(
+                    'Qué impresoras de red hay disponibles.',
+                  ),
+                  trailing: const AnimatedAppIcon(AppIcon.chevronRight),
+                  onTap: () => context.push('/settings/printers'),
+                ),
+              ),
+              const SizedBox(height: 12),
             ],
             const FieldUseSection(),
             const SizedBox(height: 12),
-            // Isla de ruta (chofer): se oculta sola para otros roles.
+            // Isla de ruta (chofer): se oculta sola para otros roles. Lleva su
+            // propia separación SOLO cuando se muestra (para el chofer), así no
+            // queda pegada a la sección de abajo y no deja un doble espacio en
+            // los roles que no la ven.
             const RouteIslandSettingsTile(),
+            if (session?.role == UserRole.driver) const SizedBox(height: 12),
             // Widgets de la pantalla de inicio (vacío sin sesión o sin widgets
             // para el rol).
             const HomeWidgetsSection(),
