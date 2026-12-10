@@ -99,8 +99,9 @@ class VersionGateNotifier extends Notifier<VersionGateState> {
   /// `update_url` del cuerpo (`null` si no vino): el muro apunta ahí.
   void reportUpgradeRequired({String? updateUrl}) {
     final url = (updateUrl != null && updateUrl.isNotEmpty) ? updateUrl : null;
-    if (state.upgradeRequired && (url == null || url == state.updateUrl))
+    if (state.upgradeRequired && (url == null || url == state.updateUrl)) {
       return;
+    }
     state = state.copyWith(upgradeRequired: true, updateUrl: url);
   }
 }
