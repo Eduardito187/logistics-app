@@ -7,6 +7,7 @@ import '../../../../../core/api/export.dart';
 import '../../../../../core/icons/icons.dart';
 import '../../../../../core/layout/breakpoints.dart';
 import '../../../../../core/map/map_launcher.dart';
+import '../../../../../core/text/order_reference.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/widgets/status_pill.dart';
 import '../../../../../core/widgets/tap_outside_to_dismiss.dart';
@@ -278,7 +279,11 @@ class _DeliveryDetails extends ConsumerWidget {
     final phone = stop.customerPhone ?? shipment?.customerPhone;
     final rawAddress = stop.address ?? shipment?.addressText;
     final address = rawAddress == null ? null : streetAddress(rawAddress);
-    final reference = stop.orderReference ?? shipment?.externalId;
+    // Código de pedido para el chofer (corto si el backend solo mandó UUID).
+    final reference = firstOrderCode([
+      stop.orderReference,
+      shipment?.externalId,
+    ]);
     final note = stop.addressReference ?? shipment?.addressReference;
 
     return Column(

@@ -40,10 +40,14 @@ void main() {
         .setMockMethodCallHandler(SystemChannels.platform, null);
   });
 
-  test('éxito: vibración fuerte y click del sistema', () async {
+  test('éxito: doble impacto fuerte + vibración y click del sistema', () async {
     await scanSuccessFeedback();
+    // Dos impactos fuertes encadenados + la vibración del sistema (pedido del
+    // dueño: que vibre más) y, al final, el click del sistema.
     expect(_summary(), [
       'HapticFeedback.vibrate:HapticFeedbackType.heavyImpact',
+      'HapticFeedback.vibrate:HapticFeedbackType.heavyImpact',
+      'HapticFeedback.vibrate',
       'SystemSound.play:SystemSoundType.click',
     ]);
   });
@@ -112,7 +116,11 @@ void main() {
     testWidgets('sin ProviderScope avisa (default activado)', (tester) async {
       final ctx = await pumpHost(tester);
       _calls.clear();
-      await scanFeedbackFor(ctx, success: true);
+      // El éxito tiene una pausa interna entre vibraciones: hay que avanzar el
+      // reloj (pump) o el await nunca completa en un testWidgets (async falso).
+      final done = scanFeedbackFor(ctx, success: true);
+      await tester.pump(kScanSuccessVibrationGap);
+      await done;
       expect(_summary(), contains('SystemSound.play:SystemSoundType.click'));
     });
 

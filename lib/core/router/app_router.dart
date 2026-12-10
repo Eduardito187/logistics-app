@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/auth_routes.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/carrier/presentation/carrier_routes.dart';
+import '../../features/crew/presentation/crew_routes.dart';
 import '../../features/driver/presentation/driver_routes.dart';
 import '../../features/notifications/presentation/notifications_routes.dart';
 import '../../features/picking/presentation/picking_routes.dart';
@@ -13,6 +14,7 @@ import '../../features/store/presentation/store_routes.dart';
 import '../../features/supervisor/presentation/supervisor_routes.dart';
 import '../../features/admin/presentation/admin_routes.dart';
 import '../../features/lookup/presentation/lookup_routes.dart';
+import '../../features/warehouse/presentation/warehouse_routes.dart';
 import '../../features/sync/presentation/sync_screen.dart';
 import '../auth/session.dart';
 import '../monitoring/crash_navigation_observer.dart';
@@ -104,6 +106,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ...authRoutes,
       ...pickingRoutes,
       ...driverRoutes,
+      ...crewRoutes,
       ...storeRoutes,
       ...carrierRoutes,
       ...supervisorRoutes,
@@ -111,6 +114,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ...lookupRoutes,
       ...notificationsRoutes,
       ...settingsRoutes,
+      ...warehouseRoutes,
     ],
   );
 });

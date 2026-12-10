@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../version/app_build_info.dart';
@@ -23,7 +24,26 @@ class AppVersionInterceptor extends Interceptor {
       options.headers[VersionHeaders.appVersion] = info.version;
       options.headers[VersionHeaders.appBuild] = info.buildNumber;
     }
+    // El mínimo exigido puede variar por plataforma (el backend hace `Vary` por
+    // esta cabecera). La app corre en Android/iOS; `web` como respaldo.
+    options.headers[VersionHeaders.appPlatform] = _platform;
     handler.next(options);
+  }
+
+  /// Plataforma para `X-App-Platform`: `android` | `ios` | `web`.
+  static String get _platform {
+    if (kIsWeb) return 'web';
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.iOS:
+        return 'ios';
+      case TargetPlatform.android:
+        return 'android';
+      case TargetPlatform.fuchsia:
+      case TargetPlatform.linux:
+      case TargetPlatform.macOS:
+      case TargetPlatform.windows:
+        return 'web';
+    }
   }
 
   @override
@@ -47,7 +67,19 @@ class AppVersionInterceptor extends Interceptor {
       final gate = _ref.read(versionGateProvider.notifier);
       final min = response.headers.value(VersionHeaders.minAppVersion);
       if (min != null) gate.reportMinVersion(min);
-      if (response.statusCode == 426) gate.reportUpgradeRequired();
+      if (response.statusCode == 426) {
+        // El cuerpo del 426 (RFC 7807) trae extensiones a nivel raíz:
+        // `min_app_version` y `update_url` (a dónde apunta el muro).
+        final body = response.data;
+        String? updateUrl;
+        if (body is Map) {
+          final rawMin = body['min_app_version'];
+          if (rawMin is String) gate.reportMinVersion(rawMin);
+          final rawUrl = body['update_url'];
+          if (rawUrl is String && rawUrl.isNotEmpty) updateUrl = rawUrl;
+        }
+        gate.reportUpgradeRequired(updateUrl: updateUrl);
+      }
     } on Object {
       // El control de versión nunca debe romper un request.
     }

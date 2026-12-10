@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:logistics_app/core/map/osm_tile_layer.dart';
@@ -48,28 +49,30 @@ void main() {
     late StateSetter rebuild;
     var tick = 0;
     await tester.pumpWidget(
-      MaterialApp(
-        home: StatefulBuilder(
-          builder: (context, setState) {
-            rebuild = setState;
-            return SizedBox(
-              // Mapa mínimo: en test los tiles responden 400 (sin red) y
-              // flutter_map lo loguea; cuanto más chico, menos ruido.
-              width: 8,
-              height: 8,
-              child: FlutterMap(
-                key: const ValueKey('map'),
-                options: const MapOptions(
-                  initialCenter: LatLng(-16.5, -68.1),
-                  initialZoom: 12,
+      ProviderScope(
+        child: MaterialApp(
+          home: StatefulBuilder(
+            builder: (context, setState) {
+              rebuild = setState;
+              return SizedBox(
+                // Mapa mínimo: en test los tiles responden 400 (sin red) y
+                // flutter_map lo loguea; cuanto más chico, menos ruido.
+                width: 8,
+                height: 8,
+                child: FlutterMap(
+                  key: const ValueKey('map'),
+                  options: const MapOptions(
+                    initialCenter: LatLng(-16.5, -68.1),
+                    initialZoom: 12,
+                  ),
+                  children: [
+                    const OsmTileLayer(),
+                    Text('tick $tick', textDirection: TextDirection.ltr),
+                  ],
                 ),
-                children: [
-                  const OsmTileLayer(),
-                  Text('tick $tick', textDirection: TextDirection.ltr),
-                ],
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );

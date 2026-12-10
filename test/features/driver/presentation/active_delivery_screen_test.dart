@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:logistics_app/core/api/export.dart';
 import 'package:logistics_app/core/location/location_service.dart';
+import 'package:logistics_app/core/offline/offline_queue.dart';
 import 'package:logistics_app/features/driver/presentation/active_delivery_screen.dart';
 import 'package:logistics_app/features/driver/presentation/controllers/driver_controllers.dart';
 import 'package:logistics_app/features/driver/presentation/failed_delivery_screen.dart';
@@ -38,11 +39,13 @@ DriverRoute _route({
   DriverRouteStop? current,
   int completed = 1,
   List<DriverRouteStop>? stops,
+  bool? offRoute,
 }) => buildRoute(
   totalStops: 5,
   completedStops: completed,
   stopsRemaining: 5 - completed,
   currentStop: current,
+  offRoute: offRoute,
   // 5 paradas reales (todas pendientes salvo la en curso) para que
   // RouteProgress.total (que cuenta sobre `stops`) coincida con totalStops. El
   // relleno NO tiene coordenadas → no afecta el mapa ni el encuadre.
@@ -154,6 +157,11 @@ void main() {
         deliveryDriverFixProvider.overrideWith(
           (ref) async => const GpsFix(lat: -17.78, lng: -63.18),
         ),
+        // El camión queda dentro de la geocerca: el auto-reporte de llegada
+        // dispara un `markStopArrived`; con una cola falsa no toca la DB real.
+        offlineQueueProvider.overrideWithValue(
+          FakeOfflineQueue(SubmitOutcome.queued),
+        ),
       ],
       child: const ActiveDeliveryScreen(),
       tall: true,
@@ -230,6 +238,36 @@ void main() {
     // La foto de la entrega es obligatoria, y el POD escanea el producto.
     expect(find.text('3. Foto de entrega (obligatoria)'), findsOneWidget);
     expect(find.text('1. Productos entregados'), findsOneWidget);
+  });
+
+  testWidgets('fuera de ruta lo decide el backend (no la medición local)', (
+    tester,
+  ) async {
+    // Sin trazo, la medición local nunca marca fuera de ruta; el cartel sale
+    // solo porque el backend lo informa.
+    await _pump(
+      tester,
+      overrides: _overrides(
+        route: _route(current: _stop, offRoute: true),
+        fix: const GpsFix(lat: -17.78, lng: -63.18),
+      ),
+    );
+
+    expect(find.text('Fuera de ruta'), findsOneWidget);
+  });
+
+  testWidgets('sin fuera de ruta del backend ni local, no sale el cartel', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      overrides: _overrides(
+        route: _route(current: _stop, offRoute: false),
+        fix: const GpsFix(lat: -17.78, lng: -63.18),
+      ),
+    );
+
+    expect(find.text('Fuera de ruta'), findsNothing);
   });
 
   testWidgets('"No se pudo" abre la entrega fallida', (tester) async {

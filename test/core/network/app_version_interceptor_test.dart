@@ -14,6 +14,7 @@ import 'package:logistics_app/core/version/version_gate.dart';
 class _FakeAdapter implements HttpClientAdapter {
   int statusCode = 200;
   Map<String, List<String>> headers = {};
+  String body = '{}';
   RequestOptions? lastRequest;
 
   @override
@@ -24,7 +25,7 @@ class _FakeAdapter implements HttpClientAdapter {
   ) async {
     lastRequest = options;
     return ResponseBody.fromString(
-      '{}',
+      body,
       statusCode,
       headers: {
         Headers.contentTypeHeader: ['application/json'],
@@ -63,6 +64,28 @@ void main() {
     final sent = adapter.lastRequest!.headers;
     expect(sent['X-App-Version'], '1.4.2');
     expect(sent['X-App-Build'], '42');
+  });
+
+  test('envía X-App-Platform en cada request', () async {
+    await dio.get<dynamic>('/app/auth/me');
+    // En host de test defaultTargetPlatform es android.
+    expect(adapter.lastRequest!.headers['X-App-Platform'], 'android');
+  });
+
+  test('426 lee update_url y min_app_version del cuerpo', () async {
+    adapter
+      ..statusCode = 426
+      ..body =
+          '{"code":"upgrade_required","min_app_version":"2.0.0",'
+          '"update_url":"https://play.google.com/store/apps/details?id=x"}';
+    await expectLater(
+      dio.get<dynamic>('/app/auth/me'),
+      throwsA(isA<DioException>()),
+    );
+    final gate = container.read(versionGateProvider);
+    expect(gate.mustUpdate, isTrue);
+    expect(gate.minRequired, const AppVersion(2, 0));
+    expect(gate.updateUrl, 'https://play.google.com/store/apps/details?id=x');
   });
 
   test('sin versión cargada no envía las cabeceras', () async {

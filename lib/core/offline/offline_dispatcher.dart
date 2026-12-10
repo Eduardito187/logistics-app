@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+
 import '../api/export.dart';
 import 'offline_queue.dart';
 
@@ -7,6 +9,10 @@ import 'offline_queue.dart';
 /// claves y `request.toJson()` como payload. Acá se reconstruye la request y se
 /// ejecuta. Centralizar el reintento mantiene a los features desacoplados del
 /// transporte.
+///
+/// Cada handler recibe el cliente generado [LogisticsApi] y un [Dio] directo:
+/// casi todos usan el cliente; los endpoints cuyo contrato todavía no está en el
+/// cliente generado (p. ej. motivos de fallida configurables) van por Dio.
 ///
 /// Claves de path (vehículo, envío) viajan en el payload con prefijo `@`.
 const Map<String, OfflineActionHandler> offlineHandlers = {
@@ -18,8 +24,14 @@ const Map<String, OfflineActionHandler> offlineHandlers = {
   'recordStoreDrop': _recordStoreDrop,
   'recordFailedDelivery': _recordFailedDelivery,
   'recordProofOfDelivery': _recordProofOfDelivery,
+  'markStopArrived': _markStopArrived,
+  'skipStop': _skipStop,
+  'unskipStop': _unskipStop,
+  'resolveDeliveryFailure': _resolveDeliveryFailure,
+  'carrierHandoff': _carrierHandoff,
   'reportVehicleIncident': _reportVehicleIncident,
   'ingestTruckPosition': _ingestTruckPosition,
+  'recordVehiclePings': _recordVehiclePings,
   'reportDeliveryIssue': _reportDeliveryIssue,
   // --- Push ---
   'updateDevicePushToken': _updateDevicePushToken,
@@ -30,6 +42,7 @@ const Map<String, OfflineActionHandler> offlineHandlers = {
 
 Future<void> _recordPreparationScan(
   LogisticsApi api,
+  Dio dio,
   String key,
   Map<String, Object?> p,
 ) {
@@ -41,6 +54,7 @@ Future<void> _recordPreparationScan(
 
 Future<void> _recordLoadScan(
   LogisticsApi api,
+  Dio dio,
   String key,
   Map<String, Object?> p,
 ) {
@@ -52,6 +66,7 @@ Future<void> _recordLoadScan(
 
 Future<void> _recordUnloadScan(
   LogisticsApi api,
+  Dio dio,
   String key,
   Map<String, Object?> p,
 ) {
@@ -65,6 +80,7 @@ Future<void> _recordUnloadScan(
 /// en el payload); el resto del payload es el body.
 Future<void> _recordStoreDrop(
   LogisticsApi api,
+  Dio dio,
   String key,
   Map<String, Object?> p,
 ) {
@@ -79,30 +95,156 @@ Future<void> _recordStoreDrop(
   );
 }
 
+/// Entrega fallida. `reason` viaja como **código** (string): puede ser un motivo
+/// que creó el admin, fuera del enum generado. Por eso va por **Dio directo** y
+/// no por el DTO del cliente (que tipa `reason` como enum y rechazaría un código
+/// nuevo). La observación opcional viaja en `note`. Idempotencia por header
+/// `Idempotency-Key` y también en el body (`idempotency_key`, que la cola ya
+/// agregó al payload). Ver `docs/backend-requests/2026-11-17-motivos-de-no-
+/// entrega-configurables-por-admin.md`.
 Future<void> _recordFailedDelivery(
   LogisticsApi api,
+  Dio dio,
   String key,
   Map<String, Object?> p,
 ) {
-  return api.execution.recordFailedDelivery(
-    body: FailedDeliveryRequest.fromJson(p),
-    idempotencyKey: key,
+  return dio.post<Object?>(
+    '/app/deliveries/failed',
+    data: p,
+    options: Options(headers: {'Idempotency-Key': key}),
   );
 }
 
+/// Prueba de entrega (POD). Por defecto va por el cliente generado. Si la
+/// entrega tiene cobro CONTRA ENTREGA (COD), el payload trae `payment`
+/// (`{method, amount_cents, currency}`), campo que el DTO generado NO modela
+/// todavía (deriva del spec): en ese caso se manda el payload CRUDO por Dio
+/// directo al MISMO endpoint, con la `Idempotency-Key` por cabecera. El camino
+/// sin COD queda intacto.
 Future<void> _recordProofOfDelivery(
   LogisticsApi api,
+  Dio dio,
   String key,
   Map<String, Object?> p,
 ) {
+  if (p['payment'] != null) {
+    return dio.post<Object?>(
+      '/app/deliveries/proof-of-delivery',
+      data: p,
+      options: Options(headers: {'Idempotency-Key': key}),
+    );
+  }
   return api.execution.recordProofOfDelivery(
     body: ProofOfDeliveryRequest.fromJson(p),
     idempotencyKey: key,
   );
 }
 
+/// Reporte de llegada a la parada (geocerca automática o manual "Llegué"). El
+/// envío va en el path (`@shipmentId`); el resto del payload es el body de
+/// [StopArrivedRequest] (`source`, `occurred_at`, GPS opcional). Primera
+/// llegada gana en el backend, así que auto y manual son idempotentes.
+Future<void> _markStopArrived(
+  LogisticsApi api,
+  Dio dio,
+  String key,
+  Map<String, Object?> p,
+) {
+  final shipmentId = p['@shipmentId']! as String;
+  return api.execution.markStopArrived(
+    shipmentId: shipmentId,
+    body: StopArrivedRequest.fromJson({
+      for (final entry in p.entries)
+        if (!entry.key.startsWith('@')) entry.key: entry.value,
+    }),
+    idempotencyKey: key,
+  );
+}
+
+/// Saltar una parada (seguir con la siguiente y volver después). Cuerpo
+/// `{occurred_at, reason?}`. NO está en el cliente generado (deriva del spec):
+/// va por Dio directo. El envío va en el path (`@shipmentId`).
+Future<void> _skipStop(
+  LogisticsApi api,
+  Dio dio,
+  String key,
+  Map<String, Object?> p,
+) {
+  final shipmentId = p['@shipmentId']! as String;
+  return dio.post<Object?>(
+    '/app/deliveries/$shipmentId/skip',
+    data: {
+      for (final entry in p.entries)
+        if (!entry.key.startsWith('@')) entry.key: entry.value,
+    },
+    options: Options(headers: {'Idempotency-Key': key}),
+  );
+}
+
+/// Retomar una parada saltada. Cuerpo `{occurred_at}`. Dio directo (no está en
+/// el cliente generado). El envío va en el path (`@shipmentId`).
+Future<void> _unskipStop(
+  LogisticsApi api,
+  Dio dio,
+  String key,
+  Map<String, Object?> p,
+) {
+  final shipmentId = p['@shipmentId']! as String;
+  return dio.post<Object?>(
+    '/app/deliveries/$shipmentId/unskip',
+    data: {
+      for (final entry in p.entries)
+        if (!entry.key.startsWith('@')) entry.key: entry.value,
+    },
+    options: Options(headers: {'Idempotency-Key': key}),
+  );
+}
+
+/// Resolver una no-entrega (tras una entrega fallida): reprogramar, reintentar
+/// hoy o devolver a depósito. Cuerpo `{resolution, target_date?}` (`target_date`
+/// es fecha de calendario `Y-m-d`, requerida al reprogramar). Dio directo (no
+/// está en el cliente generado). El envío va en el path (`@shipmentId`).
+Future<void> _resolveDeliveryFailure(
+  LogisticsApi api,
+  Dio dio,
+  String key,
+  Map<String, Object?> p,
+) {
+  final shipmentId = p['@shipmentId']! as String;
+  return dio.post<Object?>(
+    '/app/deliveries/$shipmentId/resolve-failure',
+    data: {
+      for (final entry in p.entries)
+        if (!entry.key.startsWith('@')) entry.key: entry.value,
+    },
+    options: Options(headers: {'Idempotency-Key': key}),
+  );
+}
+
+/// Entregar al transportista (handoff): cierra la parada como "entregado al
+/// transportista", NO como entregado al cliente. Cuerpo `{carrier_hub_node_id,
+/// carrier_id?, occurred_at?, lat?, lng?, idempotency_key}`. Dio directo (no
+/// está en el cliente generado). El envío va en el path (`@shipmentId`).
+Future<void> _carrierHandoff(
+  LogisticsApi api,
+  Dio dio,
+  String key,
+  Map<String, Object?> p,
+) {
+  final shipmentId = p['@shipmentId']! as String;
+  return dio.post<Object?>(
+    '/app/deliveries/$shipmentId/carrier-handoff',
+    data: {
+      for (final entry in p.entries)
+        if (!entry.key.startsWith('@')) entry.key: entry.value,
+    },
+    options: Options(headers: {'Idempotency-Key': key}),
+  );
+}
+
 Future<void> _reportVehicleIncident(
   LogisticsApi api,
+  Dio dio,
   String key,
   Map<String, Object?> p,
 ) {
@@ -116,6 +258,7 @@ Future<void> _reportVehicleIncident(
 
 Future<void> _ingestTruckPosition(
   LogisticsApi api,
+  Dio dio,
   String key,
   Map<String, Object?> p,
 ) {
@@ -126,10 +269,40 @@ Future<void> _ingestTruckPosition(
   );
 }
 
+/// Posición GPS del camión por el camino de TELEMETRÍA (lote), que es el único
+/// que alimenta el motor de desvío/reruteo del backend (el endpoint por-envío
+/// solo deja la miga de pan; `/telemetry/pings` hace fan-out a tracking Y
+/// dispara el off-route). El vehículo va en `@vehicleId` (requerido); la ruta y
+/// el chofer, opcionales, en `@routeId`/`@driverId`. El resto del payload es el
+/// `VehiclePing`. Idempotencia por `fix_id` del ping (no por Idempotency-Key: el
+/// endpoint no lo lleva). Se manda un ping por fila (cada fila = un POST de la
+/// cola), dentro de un lote de 1.
+Future<void> _recordVehiclePings(
+  LogisticsApi api,
+  Dio dio,
+  String key,
+  Map<String, Object?> p,
+) {
+  final vehicleId = p['@vehicleId']! as String;
+  final ping = VehiclePing.fromJson({
+    for (final entry in p.entries)
+      if (!entry.key.startsWith('@')) entry.key: entry.value,
+  });
+  return api.telemetry.recordAppVehiclePings(
+    body: AppTelemetryPingsRequestBody(
+      vehicleId: vehicleId,
+      routeId: p['@routeId'] as String?,
+      driverId: p['@driverId'] as String?,
+      pings: [ping],
+    ),
+  );
+}
+
 /// Inconveniente de la entrega que NO la cierra (demora, acceso…). El envío va
 /// en el path: se guarda como `@shipmentId` en el payload.
 Future<void> _reportDeliveryIssue(
   LogisticsApi api,
+  Dio dio,
   String key,
   Map<String, Object?> p,
 ) {
@@ -145,6 +318,7 @@ Future<void> _reportDeliveryIssue(
 /// PUT idempotente por naturaleza: no lleva clave.
 Future<void> _updateDevicePushToken(
   LogisticsApi api,
+  Dio dio,
   String key,
   Map<String, Object?> p,
 ) {
@@ -155,6 +329,7 @@ Future<void> _updateDevicePushToken(
 
 Future<void> _recordNodeReception(
   LogisticsApi api,
+  Dio dio,
   String key,
   Map<String, Object?> p,
 ) {
@@ -166,6 +341,7 @@ Future<void> _recordNodeReception(
 
 Future<void> _receiveUnitAtNode(
   LogisticsApi api,
+  Dio dio,
   String key,
   Map<String, Object?> p,
 ) {

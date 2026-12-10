@@ -479,6 +479,69 @@ void main() {
     },
   );
 
+  testWidgets('COD: captura método y monto; el POD lleva payment', (
+    tester,
+  ) async {
+    final fake = FakeCodeScanner([validLabelQr()]);
+    final queue = FakeOfflineQueue(SubmitOutcome.sent);
+    await pumpPushed(
+      tester,
+      child: PodScreen(stop: buildStop(shipmentId: 'ship-cod')),
+      overrides: _overrides(
+        fake,
+        queue: queue,
+        fix: const GpsFix(lat: -17.78, lng: -63.18),
+      ),
+      tall: true,
+    );
+
+    await tester.tap(find.text('Escanear producto'));
+    await tester.pumpAndSettle();
+    await signOnPad(tester);
+    await _takePhoto(tester);
+
+    // Sección COD opt-in: se activa el cobro contra entrega.
+    expect(find.text('5. Cobro contra entrega (opcional)'), findsOneWidget);
+    await tester.tap(find.text('Esta entrega cobra contra entrega'));
+    await tester.pumpAndSettle();
+
+    // Con COD marcado pero sin monto, el botón queda deshabilitado.
+    expect(_registerButton(tester).onPressed, isNull);
+
+    await tester.enterText(find.byType(TextField), '150.00');
+    await tester.pumpAndSettle();
+    expect(_registerButton(tester).onPressed, isNotNull);
+
+    await tester.tap(find.text('Registrar entrega'));
+    await tester.pumpAndSettle();
+
+    final payload = queue.submissions.single;
+    expect(payload['payment'], {
+      'method': 'cash',
+      'amount_cents': 15000,
+      'currency': 'BOB',
+    });
+  });
+
+  testWidgets('sin COD el POD NO lleva payment', (tester) async {
+    final queue = FakeOfflineQueue(SubmitOutcome.sent);
+    await pumpPushed(
+      tester,
+      child: PodScreen(stop: buildStop()),
+      overrides: _overrides(FakeCodeScanner([validLabelQr()]), queue: queue),
+      tall: true,
+    );
+
+    await tester.tap(find.text('Escanear producto'));
+    await tester.pumpAndSettle();
+    await signOnPad(tester);
+    await _takePhoto(tester);
+    await tester.tap(find.text('Registrar entrega'));
+    await tester.pumpAndSettle();
+
+    expect(queue.submissions.single.containsKey('payment'), isFalse);
+  });
+
   testWidgets('sin red: queda en cola, avisa y también vuelve', (tester) async {
     final queue = FakeOfflineQueue(SubmitOutcome.queued);
     await pumpPushed(

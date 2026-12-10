@@ -14,6 +14,7 @@ import '../../../core/location/location_service.dart';
 import '../../../core/media/photo_picker.dart';
 import '../../../core/offline/offline_queue.dart';
 import '../../../core/offline/submit_feedback.dart';
+import '../../../core/text/order_reference.dart';
 import '../../../core/scanning/scanner_screen.dart';
 import '../../../core/widgets/app_snack.dart';
 import '../../../core/widgets/section_card.dart';
@@ -102,8 +103,9 @@ class _StoreDropScreenState extends ConsumerState<StoreDropScreen> {
                 fontWeight: FontWeight.w800,
               ),
             ),
-            if (_stop.orderReference != null)
-              Text('Pedido ${_stop.orderReference}'),
+            // Código de pedido (corto si el backend solo mandó UUID).
+            if (orderCodeLabel(_stop.orderReference) case final order?)
+              Text('Pedido $order'),
             const SizedBox(height: 4),
             Text(
               'Dejás el pedido en la tienda: escaneá los productos y sacá una '

@@ -12,6 +12,7 @@ import '../../../../core/api/models/tariff.dart';
 import '../../../../core/api/models/vehicle_class.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../domain/models/carrier_corridor.dart';
 
 /// Única clase del feature que toca `logisticsApiProvider` / `api.carriers.*`.
 ///
@@ -45,6 +46,20 @@ class CarrierRemoteDataSource {
           .carriers
           .listCarrierSettlements(carrierId: carrierId);
       return response.data;
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  /// Corredores con tarifa del transportista (catálogo del backend). Trae
+  /// etiquetas legibles y las clases de vehículo tarifadas por corredor.
+  Future<List<CarrierCorridor>> listCorridors(String carrierId) async {
+    try {
+      final response = await _ref
+          .read(logisticsApiProvider)
+          .carriers
+          .listCarrierCorridors(carrierId: carrierId);
+      return response.data.map(CarrierCorridor.fromApi).toList();
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
     }
