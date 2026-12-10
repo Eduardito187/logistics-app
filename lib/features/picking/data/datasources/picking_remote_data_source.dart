@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/api/logistics_api.dart';
+import '../../../../core/api/models/app_orders_order_number_vehicle_request_body.dart';
 import '../../../../core/api/models/dispatch_lines_response.dart';
 import '../../../../core/api/models/emit_labels_by_order_request.dart';
 import '../../../../core/api/models/emit_labels_request.dart';
@@ -131,13 +132,14 @@ class PickingRemoteDataSource {
   /// pedido al vehículo en el backend (lo deja como parada de su ruta). Sin
   /// esto la asignación era solo estado local y el pedido seguía apareciendo
   /// en "Pedidos por preparar". 422 si el vehículo no existe o no está
-  /// operativo; 404 si el pedido no existe. Es idempotente (reasignar no
-  /// duplica). Dio crudo: el endpoint todavía no está en el cliente generado.
+  /// operativo (o no apto por el checklist pre-viaje); 404 si el pedido no
+  /// existe. Es idempotente (reasignar no duplica; mueve la entrega si estaba
+  /// en vuelo).
   Future<void> assignVehicle(String orderNumber, String vehicleId) async {
     try {
-      await _dio.post<Object?>(
-        '/app/orders/$orderNumber/vehicle',
-        data: <String, Object?>{'vehicle_id': vehicleId},
+      await _api.execution.assignOrderVehicle(
+        orderNumber: orderNumber,
+        body: AppOrdersOrderNumberVehicleRequestBody(vehicleId: vehicleId),
       );
     } on DioException catch (e) {
       throw ApiException.fromDio(e);

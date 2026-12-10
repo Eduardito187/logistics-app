@@ -23,6 +23,7 @@ import 'core/network/riverpod_retry.dart';
 import 'core/offline/failure_reporter.dart';
 import 'core/performance/device_memory.dart';
 import 'core/performance/memory_pressure.dart';
+import 'core/remote_config/remote_config_controller.dart';
 import 'core/theme/high_contrast.dart';
 import 'core/version/app_build_info.dart';
 
@@ -123,6 +124,10 @@ Future<void> _afterFirstFrame(
 ) async {
   // La tarea de fondo no duplica el drenado mientras la UI está a la vista.
   UiAliveBeacon().attach();
+  // Configuración server-driven (`app-config`): tiles del mapa, cadencias de
+  // sondeo, radio de geocerca y versión mínima. En segundo plano y sin bloquear
+  // el primer cuadro; la app ya arrancó con los valores por defecto.
+  unawaited(container.read(remoteConfigProvider.notifier).ensureLoaded());
   // Push (Firebase Messaging: token, permisos, listeners) fuera del camino
   // del primer cuadro. La suscripción queda viva toda la app.
   await WidgetsBinding.instance.endOfFrame;

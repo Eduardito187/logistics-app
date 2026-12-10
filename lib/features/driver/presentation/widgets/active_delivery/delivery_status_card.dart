@@ -123,9 +123,13 @@ class DeliveryStatusCard extends StatelessWidget {
 const double kArrivalMeters = 60;
 
 /// `true` si el camión está prácticamente en la parada (dentro de la geocerca y
-/// sin estar fuera de ruta).
-bool arrivedAtStop(RemainingEstimate estimate) =>
-    !estimate.offRoute && estimate.meters <= kArrivalMeters;
+/// sin estar fuera de ruta). [radiusMeters] permite usar el radio server-driven
+/// (`arrivalRadiusMetersProvider`) en la decisión de llegada; por defecto el
+/// radio local [kArrivalMeters] para no romper a los llamadores existentes.
+bool arrivedAtStop(
+  RemainingEstimate estimate, {
+  double radiusMeters = kArrivalMeters,
+}) => !estimate.offRoute && estimate.meters <= radiusMeters;
 
 /// "Faltan 4,2 km · 12 min" (o "Llegaste a destino" al entrar en la geocerca) y,
 /// si corresponde, la pastilla "Fuera de ruta".

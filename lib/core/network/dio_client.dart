@@ -14,9 +14,10 @@ import 'date_body_interceptor.dart';
 import 'date_query_interceptor.dart';
 import 'null_body_strip_interceptor.dart';
 
-/// Interceptor que agrega el Bearer por usuario+dispositivo y el `X-Device-Id`
-/// a cada request de la puerta `/app/*`, leyendo las cabeceras vigentes en
-/// memoria. Además maneja el 401 global: un token expirado o revocado cierra
+/// Interceptor que agrega el Bearer por usuario+dispositivo a cada request de
+/// la puerta `/app/*`, leyendo las cabeceras vigentes en memoria. El backend no
+/// lee cabecera de device (el binding va por el cuerpo en login y luego dentro
+/// del token). Además maneja el 401 global: un token expirado o revocado cierra
 /// la sesión y la UI vuelve al login vía `sessionProvider`.
 class _AuthInterceptor extends Interceptor {
   _AuthInterceptor(this._ref, this._dio);
@@ -37,10 +38,9 @@ class _AuthInterceptor extends Interceptor {
     if (token != null && token.isNotEmpty) {
       options.headers['Authorization'] = 'Bearer $token';
     }
-    final deviceId = headers.deviceId;
-    if (deviceId != null && deviceId.isNotEmpty) {
-      options.headers['X-Device-Id'] = deviceId;
-    }
+    // El backend NO lee cabecera de device: el binding va por el cuerpo
+    // (`device.*`) en login/verify y después el `device_id` viaja dentro del
+    // token Sanctum (contrato §0.2). No se manda `X-Device-Id`.
     handler.next(options);
   }
 

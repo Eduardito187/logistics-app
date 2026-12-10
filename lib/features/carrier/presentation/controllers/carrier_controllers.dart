@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/api/models/carrier.dart';
 import '../../../../core/api/models/settlement.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/performance/cache_for.dart';
 import '../../domain/models/carrier_corridor.dart';
 import '../../domain/usecases/get_settlement.dart';
+import '../../domain/usecases/list_carrier_corridors.dart';
 import '../../domain/usecases/list_carriers.dart';
 import '../../domain/usecases/list_settlements.dart';
 
@@ -49,14 +51,23 @@ final carrierSettlementProvider = FutureProvider.autoDispose
       (ref, settlementId) => ref.watch(getSettlementProvider)(settlementId),
     );
 
-/// Corredores reales del transportista (origen, destino y tipo), derivados de
-/// sus liquidaciones. Es la única fuente disponible: el backend todavía no
-/// expone un catálogo de corredores. Reusa la caché de las liquidaciones, así
-/// que abrir tarifas después de ver la lista no dispara otra request.
+/// Corredores reales del transportista (origen, destino, tipo, etiquetas y
+/// clases de vehículo tarifadas). La fuente de verdad es el catálogo del
+/// backend (`GET /app/carriers/corridors`). Catálogo casi fijo: caché larga.
+///
+/// Si el catálogo falla (ApiException), se cae a derivar los corredores de las
+/// liquidaciones del transportista para que la consulta de tarifa siga
+/// funcionando, aunque sin etiquetas ni clases de vehículo.
 final carrierCorridorsProvider = FutureProvider.autoDispose
     .family<List<CarrierCorridor>, String>((ref, carrierId) async {
-      final settlements = await ref.watch(
-        carrierSettlementsProvider(carrierId).future,
-      );
-      return CarrierCorridor.uniqueFrom(settlements);
+      ref.cacheFor(CacheTtl.long);
+      try {
+        return await ref.watch(listCarrierCorridorsProvider)(carrierId);
+      } on ApiException {
+        // Respaldo: derivar de las liquidaciones si el catálogo no responde.
+        final settlements = await ref.watch(
+          carrierSettlementsProvider(carrierId).future,
+        );
+        return CarrierCorridor.uniqueFrom(settlements);
+      }
     });

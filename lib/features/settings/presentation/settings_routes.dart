@@ -4,6 +4,7 @@ import '../../../core/auth/user_role.dart';
 import '../../../core/icons/icons.dart';
 import '../../../core/navigation/role_task.dart';
 import 'devices_screen.dart';
+import 'printers_screen.dart';
 import 'settings_screen.dart';
 
 /// Rutas del feature de ajustes, para enchufar en el router global.
@@ -15,6 +16,10 @@ final List<RouteBase> settingsRoutes = [
   GoRoute(
     path: '/settings/devices',
     builder: (context, state) => const DevicesScreen(),
+  ),
+  GoRoute(
+    path: '/settings/printers',
+    builder: (context, state) => const PrintersScreen(),
   ),
 ];
 
@@ -30,6 +35,7 @@ const List<RoleTask> settingsTasks = [
       UserRole.picker,
       UserRole.store,
       UserRole.carrier,
+      UserRole.crewMember,
       UserRole.supervisor,
       UserRole.planner,
       UserRole.admin,

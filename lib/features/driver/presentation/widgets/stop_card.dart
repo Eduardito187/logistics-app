@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/api/export.dart';
+import '../../../../core/icons/icons.dart';
+import '../../../../core/text/order_reference.dart';
+import '../../../../core/widgets/status_pill.dart';
 import '../driver_common.dart';
 import '../driver_route_status.dart';
 import 'delivery_badge.dart';
@@ -9,13 +12,21 @@ import 'delivery_badge.dart';
 /// columnas en tablet): marcador con el número de secuencia, cliente,
 /// dirección, ETA y badge de estado. Al tocarla abre el detalle.
 class StopCard extends StatelessWidget {
-  const StopCard({super.key, required this.stop, this.status});
+  const StopCard({
+    super.key,
+    required this.stop,
+    this.status,
+    this.isSkipped = false,
+  });
 
   final DriverRouteStop stop;
 
   /// Estado a mostrar si difiere del de la parada (resuelta localmente, sin
   /// sincronizar todavía). `null` = el de [stop].
   final DriverRouteStopStatus? status;
+
+  /// Parada SALTADA en este teléfono (sigue pendiente, se difiere al final).
+  final bool isSkipped;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +35,9 @@ class StopCard extends StatelessWidget {
     final status = this.status ?? stop.status;
     final color = stopColor(status);
     final name =
-        stop.customerName ?? stop.orderReference ?? 'Parada ${stop.sequence}';
+        stop.customerName ??
+        readableOrderReference(stop.orderReference) ??
+        'Parada ${stop.sequence}';
 
     return Material(
       color: scheme.surface,
@@ -105,6 +118,12 @@ class StopCard extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   DeliveryBadge(status: status),
+                  if (isSkipped)
+                    const StatusPill(
+                      'Saltada',
+                      tone: PillTone.warning,
+                      icon: AppIcon.arrowForward,
+                    ),
                   if (stop.etaAt != null)
                     Text(
                       'ETA ${formatTime(stop.etaAt!)}',

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/api/export.dart';
 import '../../../../core/icons/icons.dart';
+import '../../../../core/text/order_reference.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/status_pill.dart';
 import '../driver_common.dart';
 import '../driver_route_status.dart';
 import 'delivery_badge.dart';
@@ -87,6 +89,7 @@ class StopTimelineTile extends StatelessWidget {
     required this.isLast,
     required this.topDone,
     required this.bottomDone,
+    this.isSkipped = false,
   });
 
   final DriverRouteStop stop;
@@ -94,6 +97,9 @@ class StopTimelineTile extends StatelessWidget {
   /// Estado efectivo a mostrar (puede diferir del de [stop] si se resolvió
   /// localmente y aún no sincronizó).
   final DriverRouteStopStatus status;
+
+  /// Parada SALTADA en este teléfono (sigue pendiente, se difiere al final).
+  final bool isSkipped;
 
   final bool isFirst;
   final bool isLast;
@@ -108,7 +114,9 @@ class StopTimelineTile extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final name =
-        stop.customerName ?? stop.orderReference ?? 'Parada ${stop.sequence}';
+        stop.customerName ??
+        readableOrderReference(stop.orderReference) ??
+        'Parada ${stop.sequence}';
 
     return IntrinsicHeight(
       child: Row(
@@ -170,6 +178,12 @@ class StopTimelineTile extends StatelessWidget {
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             DeliveryBadge(status: status),
+                            if (isSkipped)
+                              const StatusPill(
+                                'Saltada',
+                                tone: PillTone.warning,
+                                icon: AppIcon.arrowForward,
+                              ),
                             // Parada resuelta con hora confirmada por el backend:
                             // se muestra la HORA DE ENTREGA (o de la fallida). Si
                             // sigue pendiente, la hora estimada (ETA).

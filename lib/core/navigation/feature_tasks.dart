@@ -2,12 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/admin/presentation/admin_routes.dart';
 import '../../features/carrier/presentation/carrier_routes.dart';
+import '../../features/crew/presentation/crew_routes.dart';
 import '../../features/driver/presentation/driver_routes.dart';
 import '../../features/lookup/presentation/lookup_routes.dart';
 import '../../features/picking/presentation/picking_routes.dart';
 import '../../features/settings/presentation/settings_routes.dart';
 import '../../features/store/presentation/store_routes.dart';
 import '../../features/supervisor/presentation/supervisor_routes.dart';
+import '../../features/warehouse/presentation/warehouse_routes.dart';
 import '../auth/session.dart';
 import 'role_task.dart';
 
@@ -18,12 +20,14 @@ final featureTasksProvider = Provider<List<RoleTask>>((ref) {
   return [
     ...pickingTasks,
     ...driverTasks,
+    ...crewTasks,
     ...storeTasks,
     ...carrierTasks,
     ...supervisorTasks,
     ...adminTasks,
     ...lookupTasks,
     ...settingsTasks,
+    ...warehouseTasks,
   ];
 });
 
