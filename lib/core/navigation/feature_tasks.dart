@@ -9,6 +9,7 @@ import '../../features/picking/presentation/picking_routes.dart';
 import '../../features/settings/presentation/settings_routes.dart';
 import '../../features/store/presentation/store_routes.dart';
 import '../../features/supervisor/presentation/supervisor_routes.dart';
+import '../../features/warehouse/presentation/warehouse_routes.dart';
 import '../auth/session.dart';
 import 'role_task.dart';
 
@@ -26,6 +27,7 @@ final featureTasksProvider = Provider<List<RoleTask>>((ref) {
     ...adminTasks,
     ...lookupTasks,
     ...settingsTasks,
+    ...warehouseTasks,
   ];
 });
 

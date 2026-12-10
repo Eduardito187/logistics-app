@@ -68,17 +68,33 @@ final locallySettledStopsProvider =
       LocallySettledStops.new,
     );
 
-/// Parada en curso: la que marca el backend (si no se resolvió localmente) o,
-/// si no la marca, la primera pendiente en orden. `null` cuando ya no quedan
-/// paradas por atender.
+/// Parada en curso: la que marca el backend (si no se resolvió ni se saltó
+/// localmente) o, si no la marca, la primera pendiente en orden. Las paradas
+/// SALTADAS en este teléfono ([skipped]) se difieren al final: solo se vuelven
+/// "en curso" cuando ya no queda ninguna otra pendiente. `null` cuando ya no
+/// quedan paradas por atender.
 DriverRouteStop? currentStopOf(
   DriverRoute route, [
   Map<String, DriverRouteStopStatus> settled = const {},
+  Set<String> skipped = const {},
 ]) {
   final current = route.currentStop;
-  if (current != null && !settled.containsKey(current.id)) return current;
+  if (current != null &&
+      !settled.containsKey(current.id) &&
+      !skipped.contains(current.id)) {
+    return current;
+  }
   // Ordenadas una vez por ruta (memoizado): sin ordenar en cada build.
-  for (final s in sortedStops(route)) {
+  final ordered = sortedStops(route);
+  // Primera pendiente que NO se saltó.
+  for (final s in ordered) {
+    if (effectiveStopStatus(s, settled) == DriverRouteStopStatus.pending &&
+        !skipped.contains(s.id)) {
+      return s;
+    }
+  }
+  // Solo quedan paradas saltadas: se vuelve a ellas al final de la ruta.
+  for (final s in ordered) {
     if (effectiveStopStatus(s, settled) == DriverRouteStopStatus.pending) {
       return s;
     }
@@ -87,17 +103,27 @@ DriverRouteStop? currentStopOf(
 }
 
 /// Primera parada PENDIENTE (para el rastreo): la en curso si sigue pendiente,
-/// si no la primera pendiente en orden. Respeta lo resuelto localmente.
+/// si no la primera pendiente en orden. Respeta lo resuelto localmente. Las
+/// saltadas ([skipped]) se difieren al final (como [currentStopOf]).
 DriverRouteStop? pendingStopOf(
   DriverRoute route, [
   Map<String, DriverRouteStopStatus> settled = const {},
+  Set<String> skipped = const {},
 ]) {
   final current = route.currentStop;
   if (current != null &&
-      effectiveStopStatus(current, settled) == DriverRouteStopStatus.pending) {
+      effectiveStopStatus(current, settled) == DriverRouteStopStatus.pending &&
+      !skipped.contains(current.id)) {
     return current;
   }
-  for (final s in sortedStops(route)) {
+  final ordered = sortedStops(route);
+  for (final s in ordered) {
+    if (effectiveStopStatus(s, settled) == DriverRouteStopStatus.pending &&
+        !skipped.contains(s.id)) {
+      return s;
+    }
+  }
+  for (final s in ordered) {
     if (effectiveStopStatus(s, settled) == DriverRouteStopStatus.pending) {
       return s;
     }

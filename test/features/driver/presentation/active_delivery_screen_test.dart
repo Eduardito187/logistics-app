@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:logistics_app/core/api/export.dart';
 import 'package:logistics_app/core/location/location_service.dart';
+import 'package:logistics_app/core/offline/offline_queue.dart';
 import 'package:logistics_app/features/driver/presentation/active_delivery_screen.dart';
 import 'package:logistics_app/features/driver/presentation/controllers/driver_controllers.dart';
 import 'package:logistics_app/features/driver/presentation/failed_delivery_screen.dart';
@@ -155,6 +156,11 @@ void main() {
         // Misma coordenada que la parada: antes daba zoom infinito.
         deliveryDriverFixProvider.overrideWith(
           (ref) async => const GpsFix(lat: -17.78, lng: -63.18),
+        ),
+        // El camión queda dentro de la geocerca: el auto-reporte de llegada
+        // dispara un `markStopArrived`; con una cola falsa no toca la DB real.
+        offlineQueueProvider.overrideWithValue(
+          FakeOfflineQueue(SubmitOutcome.queued),
         ),
       ],
       child: const ActiveDeliveryScreen(),

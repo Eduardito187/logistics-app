@@ -11,7 +11,9 @@ import '../domain/entities/route_navigation.dart';
 import '../domain/route_progress.dart';
 import 'controllers/driver_controllers.dart';
 import 'controllers/locally_settled_stops.dart';
+import 'controllers/locally_skipped_stops.dart';
 import 'driver_vehicle_gate.dart';
+import 'widgets/active_delivery/auto_arrival_reporter.dart';
 import 'widgets/active_delivery/delivery_actions_bar.dart';
 import 'widgets/active_delivery/delivery_help_sheet.dart';
 import 'widgets/active_delivery/delivery_map.dart';
@@ -68,7 +70,8 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
           value: route,
           onRetry: () => ref.invalidate(driverRouteProvider),
           data: (data) {
-            final stop = currentStopOf(data, settled);
+            final skipped = ref.watch(locallySkippedStopsProvider);
+            final stop = currentStopOf(data, settled, skipped);
             if (stop == null) {
               // La ruta PARECE terminada. Puede ser un estado STALE: el prefetch
               // del inicio cacheó un fetch transitorio del backend (sin parada
@@ -118,6 +121,20 @@ class _ActiveDelivery extends ConsumerWidget {
             children: [
               Positioned.fill(
                 child: DeliveryMap(route: route, stop: stop),
+              ),
+              // Efecto invisible: reporta la llegada por geocerca UNA vez al
+              // entrar en el radio server-driven de la parada en curso. Va
+              // POSICIONADO en una esquina de 0×0 a propósito: como hijo SUELTO
+              // (sin posicionar) del Stack interfería con el hit-test de los
+              // botones flotantes del mapa (zoom, seguir, "Ayuda"), que dejaban
+              // de recibir el toque. Posicionado y de tamaño cero no pinta, no
+              // ocupa espacio y no toca; solo escucha el GPS para el POST.
+              Positioned(
+                left: 0,
+                top: 0,
+                width: 0,
+                height: 0,
+                child: AutoArrivalReporter(route: route, stop: stop),
               ),
               Positioned(
                 top: topInset + 8,

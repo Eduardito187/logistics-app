@@ -4,6 +4,7 @@ import '../../../../core/api/models/corridor_type.dart';
 import '../../../../core/api/models/settlement.dart';
 import '../../../../core/api/models/tariff.dart';
 import '../../../../core/api/models/vehicle_class.dart';
+import '../models/carrier_corridor.dart';
 
 /// Contrato de acceso a datos del transportista. La capa de `data` lo
 /// implementa; los casos de uso dependen de esta interfaz, no del cliente API.
@@ -13,6 +14,9 @@ abstract interface class CarrierRepository {
 
   /// Liquidaciones del transportista elegido.
   Future<List<Settlement>> listSettlements(String carrierId);
+
+  /// Corredores con tarifa del transportista (catálogo del backend).
+  Future<List<CarrierCorridor>> listCorridors(String carrierId);
 
   /// Detalle de una liquidación.
   Future<Settlement> getSettlement(String settlementId);

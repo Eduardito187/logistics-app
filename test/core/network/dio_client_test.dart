@@ -94,22 +94,21 @@ void main() {
       .signIn(token: 'tok', userName: 'ana', role: UserRole.driver);
 
   group('onRequest: inyección de cabeceras', () {
-    test(
-      'agrega Authorization y X-Device-Id cuando hay token y deviceId',
-      () async {
-        container.read(authHeadersProvider.notifier)
-          ..setToken('tok-abc')
-          ..setDeviceId('dev-xyz');
+    test('agrega Authorization y NUNCA manda cabecera de device', () async {
+      // El backend no lee cabecera de device (binding por cuerpo/token,
+      // contrato §0.2): aunque haya deviceId en memoria, no sale `X-Device-Id`.
+      container.read(authHeadersProvider.notifier)
+        ..setToken('tok-abc')
+        ..setDeviceId('dev-xyz');
 
-        await dio.get<dynamic>('/app/shipments');
+      await dio.get<dynamic>('/app/shipments');
 
-        final sent = adapter.lastRequest!.headers;
-        expect(sent['Authorization'], 'Bearer tok-abc');
-        expect(sent['X-Device-Id'], 'dev-xyz');
-      },
-    );
+      final sent = adapter.lastRequest!.headers;
+      expect(sent['Authorization'], 'Bearer tok-abc');
+      expect(sent.containsKey('X-Device-Id'), isFalse);
+    });
 
-    test('sin token ni deviceId no agrega esas cabeceras', () async {
+    test('sin token no agrega Authorization ni cabecera de device', () async {
       await dio.get<dynamic>('/app/shipments');
 
       final sent = adapter.lastRequest!.headers;
@@ -126,18 +125,10 @@ void main() {
       );
     });
 
-    test('deviceId vacío no genera X-Device-Id', () async {
-      container.read(authHeadersProvider.notifier).setDeviceId('');
-      await dio.get<dynamic>('/app/shipments');
-      expect(adapter.lastRequest!.headers.containsKey('X-Device-Id'), isFalse);
-    });
-
-    test('solo deviceId: agrega X-Device-Id, no Authorization', () async {
+    test('tener deviceId en memoria no genera X-Device-Id', () async {
       container.read(authHeadersProvider.notifier).setDeviceId('dev-1');
       await dio.get<dynamic>('/app/shipments');
-      final sent = adapter.lastRequest!.headers;
-      expect(sent['X-Device-Id'], 'dev-1');
-      expect(sent.containsKey('Authorization'), isFalse);
+      expect(adapter.lastRequest!.headers.containsKey('X-Device-Id'), isFalse);
     });
   });
 

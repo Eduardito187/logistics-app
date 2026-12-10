@@ -1,0 +1,179 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/api/export.dart';
+import '../../../core/icons/icons.dart';
+import '../../../core/layout/breakpoints.dart';
+import '../../../core/layout/responsive_body.dart';
+import '../../../core/offline/offline_queue.dart';
+import '../../../core/offline/submit_feedback.dart';
+import '../../../core/widgets/app_snack.dart';
+import '../../../core/widgets/section_card.dart';
+import 'driver_common.dart';
+
+/// Resolución de una NO-ENTREGA (tras una entrega fallida): qué hacer con el
+/// pedido. Tres opciones grandes y claras; "Reprogramar" revela la fecha.
+enum FailureResolution {
+  reschedule(
+    'RESCHEDULED',
+    'Reprogramar',
+    'Entregar otro día (elegí la fecha)',
+  ),
+  retryToday('RETRY_TODAY', 'Reintentar hoy', 'Volver a intentar en esta ruta'),
+  returnToWarehouse(
+    'RETURN_TO_WAREHOUSE',
+    'Devolver a depósito',
+    'El pedido vuelve al centro de distribución',
+  );
+
+  const FailureResolution(this.code, this.label, this.hint);
+
+  final String code;
+  final String label;
+  final String hint;
+}
+
+/// Pantalla para resolver una no-entrega. Offline-first: el registro se encola.
+class ResolveFailureScreen extends ConsumerStatefulWidget {
+  const ResolveFailureScreen({super.key, required this.stop});
+
+  final DriverRouteStop stop;
+
+  @override
+  ConsumerState<ResolveFailureScreen> createState() =>
+      _ResolveFailureScreenState();
+}
+
+class _ResolveFailureScreenState extends ConsumerState<ResolveFailureScreen> {
+  FailureResolution? _selected;
+  DateTime? _targetDate;
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final needsDate = _selected == FailureResolution.reschedule;
+    final dateOk = !needsDate || _targetDate != null;
+    final ready = _selected != null && dateOk;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Resolver no-entrega')),
+      bottomNavigationBar: Material(
+        elevation: 8,
+        color: Theme.of(context).colorScheme.surface,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            child: SizedBox(
+              height: 56,
+              child: FilledButton.icon(
+                onPressed: ready && !_busy ? _register : null,
+                icon: AnimatedAppIcon(
+                  AppIcon.success,
+                  state: _busy ? AppIconState.loading : AppIconState.idle,
+                ),
+                label: const Text('Registrar resolución'),
+              ),
+            ),
+          ),
+        ),
+      ),
+      body: ResponsiveBody(
+        maxWidth: AppBreakpoints.maxFormWidth,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            SectionCard(
+              title: '¿Qué hacemos con el pedido?',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final option in FailureResolution.values)
+                    RadioListTile<FailureResolution>(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        option.label,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(option.hint),
+                      value: option,
+                      groupValue: _selected,
+                      onChanged: _busy
+                          ? null
+                          : (value) => setState(() => _selected = value),
+                    ),
+                ],
+              ),
+            ),
+            if (needsDate) ...[
+              const SizedBox(height: 16),
+              SectionCard(
+                title: 'Nueva fecha de entrega',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      _targetDate == null
+                          ? 'Elegí el día para reprogramar.'
+                          : 'Reprogramada para ${formatDate(_targetDate!)}',
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : _pickDate,
+                      icon: const AnimatedAppIcon(AppIcon.myDay),
+                      label: Text(
+                        _targetDate == null ? 'Elegir fecha' : 'Cambiar fecha',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _targetDate ?? today.add(const Duration(days: 1)),
+      firstDate: today,
+      lastDate: today.add(const Duration(days: 60)),
+    );
+    if (picked != null && mounted) setState(() => _targetDate = picked);
+  }
+
+  Future<void> _register() async {
+    final resolution = _selected;
+    if (resolution == null) return;
+    if (resolution == FailureResolution.reschedule && _targetDate == null) {
+      showInfoSnack(context, 'Elegí la fecha para reprogramar.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final outcome = await ref
+          .read(offlineQueueProvider)
+          .submit(
+            kind: 'resolveDeliveryFailure',
+            payload: <String, Object?>{
+              '@shipmentId': widget.stop.shipmentId,
+              'resolution': resolution.code,
+              // Fecha de CALENDARIO (Y-m-d); requerida solo al reprogramar.
+              if (resolution == FailureResolution.reschedule)
+                'target_date': formatDate(_targetDate!),
+            },
+            label: 'Resolución · ${resolution.label}',
+          );
+      if (!mounted) return;
+      showSubmitOutcome(context, outcome);
+      if (outcome != SubmitOutcome.failed) Navigator.of(context).pop();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+}

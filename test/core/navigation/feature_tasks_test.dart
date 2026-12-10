@@ -45,9 +45,16 @@ void main() {
     }
   });
 
-  test('las rutas /admin son del administrador (y tres del planificador)', () {
-    // Envíos, reprogramar y calendario también son trabajo del planificador.
-    const shared = {'admin-shipments', 'admin-reschedule', 'admin-calendar'};
+  test('las rutas /admin son del administrador (y cinco del planificador)', () {
+    // El planificador también ve envíos, planes, rutas, reprogramación y
+    // calendario (es su trabajo de planificación); el resto es solo del admin.
+    const shared = {
+      'admin-shipments',
+      'admin-plans',
+      'admin-routes',
+      'admin-reschedule',
+      'admin-calendar',
+    };
     for (final task in tasks.where((t) => t.route.startsWith('/admin'))) {
       expect(
         task.roles,

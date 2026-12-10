@@ -7,9 +7,11 @@ import 'package:logistics_app/core/api/models/tariff.dart';
 import 'package:logistics_app/core/api/models/vehicle_class.dart';
 import 'package:logistics_app/core/auth/session.dart';
 import 'package:logistics_app/core/auth/user_role.dart';
+import 'package:logistics_app/core/network/api_exception.dart';
 import 'package:logistics_app/core/offline/app_database.dart';
 import 'package:logistics_app/core/offline/connectivity_notifier.dart';
 import 'package:logistics_app/core/offline/sync_queue_provider.dart';
+import 'package:logistics_app/features/carrier/domain/models/carrier_corridor.dart';
 import 'package:logistics_app/features/carrier/domain/repositories/carrier_repository.dart';
 
 /// Conectividad fija (siempre en línea) sin tocar el plugin connectivity_plus.
@@ -62,6 +64,7 @@ class FakeCarrierRepository implements CarrierRepository {
   FakeCarrierRepository({
     this.onListCarriers,
     this.onListSettlements,
+    this.onListCorridors,
     this.onGetSettlement,
     this.onApprove,
     this.onDispute,
@@ -73,6 +76,7 @@ class FakeCarrierRepository implements CarrierRepository {
 
   Future<List<Carrier>> Function()? onListCarriers;
   Future<List<Settlement>> Function(String carrierId)? onListSettlements;
+  Future<List<CarrierCorridor>> Function(String carrierId)? onListCorridors;
   Future<Settlement> Function(String settlementId)? onGetSettlement;
   Future<void> Function(String settlementId)? onApprove;
   Future<void> Function(String settlementId, String reason)? onDispute;
@@ -100,6 +104,17 @@ class FakeCarrierRepository implements CarrierRepository {
   @override
   Future<List<Settlement>> listSettlements(String carrierId) =>
       (onListSettlements ?? ((_) async => <Settlement>[]))(carrierId);
+
+  @override
+  Future<List<CarrierCorridor>> listCorridors(String carrierId) =>
+      // Por defecto el catálogo "no está disponible" (ApiException): así los
+      // tests que solo configuran liquidaciones ejercitan el respaldo. Pasá
+      // `onListCorridors` para probar el camino del catálogo del backend.
+      (onListCorridors ??
+      ((_) async => throw const ApiException(
+        status: 503,
+        title: 'Catálogo no disponible',
+      )))(carrierId);
 
   @override
   Future<Settlement> getSettlement(String settlementId) =>

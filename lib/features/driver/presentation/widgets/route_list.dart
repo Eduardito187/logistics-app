@@ -5,6 +5,7 @@ import '../../../../core/api/export.dart';
 import '../../../../core/layout/adaptive_card_rows.dart';
 import '../../../../core/layout/breakpoints.dart';
 import '../controllers/locally_settled_stops.dart';
+import '../controllers/locally_skipped_stops.dart';
 import 'route_points.dart';
 import 'stop_card.dart';
 import 'stop_timeline_tile.dart';
@@ -28,6 +29,7 @@ class RouteList extends ConsumerWidget {
     // Memoizado por ruta: alternar mapa/lista no reordena de nuevo.
     final stops = sortedStops(route);
     final settled = ref.watch(locallySettledStopsProvider);
+    final skipped = ref.watch(locallySkippedStopsProvider);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -47,6 +49,9 @@ class RouteList extends ConsumerWidget {
                 child: StopTimelineTile(
                   stop: stops[i],
                   status: status,
+                  isSkipped:
+                      status == DriverRouteStopStatus.pending &&
+                      skipped.contains(stops[i].id),
                   isFirst: i == 0,
                   isLast: i == stops.length - 1,
                   topDone: prevStatus != null && _done(prevStatus),
@@ -61,13 +66,19 @@ class RouteList extends ConsumerWidget {
         return AdaptiveCardRows(
           maxColumns: 2,
           itemCount: stops.length,
-          itemBuilder: (context, i) => StopEntrance(
-            index: i,
-            child: StopCard(
-              stop: stops[i],
-              status: effectiveStopStatus(stops[i], settled),
-            ),
-          ),
+          itemBuilder: (context, i) {
+            final status = effectiveStopStatus(stops[i], settled);
+            return StopEntrance(
+              index: i,
+              child: StopCard(
+                stop: stops[i],
+                status: status,
+                isSkipped:
+                    status == DriverRouteStopStatus.pending &&
+                    skipped.contains(stops[i].id),
+              ),
+            );
+          },
         );
       },
     );

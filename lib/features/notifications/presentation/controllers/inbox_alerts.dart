@@ -8,6 +8,7 @@ import '../../../../core/push/local_alerts.dart';
 import '../../../../core/push/push_controller.dart';
 import '../../../../core/push/push_status.dart';
 import '../../../../core/realtime/pusher_socket.dart';
+import '../../../../core/remote_config/remote_config_controller.dart';
 import '../../../../core/realtime/realtime_bus.dart';
 import '../../data/datasources/inbox_remote_data_source.dart';
 import '../widgets/inbox_item_card.dart';
@@ -33,7 +34,8 @@ class InboxAlerts extends Notifier<void> {
   Timer? _poll;
 
   /// Cada cuánto se consulta la cantidad sin leer mientras no hay socket.
-  static const Duration _pollEvery = Duration(seconds: 45);
+  /// Respaldo si el backend no informa `polling.notifications_seconds`.
+  static const Duration _pollEveryFallback = Duration(seconds: 45);
 
   @override
   void build() {
@@ -68,7 +70,15 @@ class InboxAlerts extends Notifier<void> {
       // Sin la cuenta inicial, el primer aviso que llegue fija la base.
     }
     if (_disposed) return;
-    _poll ??= Timer.periodic(_pollEvery, (_) => _pollUnread());
+    // Cadencia server-driven (`polling.notifications_seconds`); si el backend
+    // no la informa, cae al respaldo histórico.
+    Duration pollEvery;
+    try {
+      pollEvery = ref.read(notificationsPollProvider);
+    } on Object {
+      pollEvery = _pollEveryFallback;
+    }
+    _poll ??= Timer.periodic(pollEvery, (_) => _pollUnread());
   }
 
   /// Sondeo: ¿subió la cantidad sin leer desde la última vez? → notificar.

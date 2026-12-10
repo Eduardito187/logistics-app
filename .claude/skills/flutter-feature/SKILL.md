@@ -147,6 +147,17 @@ chofer, preparador, tienda, transportista, supervisor, admin.
 - **Cola offline:** `ref.read(offlineQueueProvider).submit(kind:, payload:, label:, occurredAt:)` → `SubmitOutcome`.
   El id es el `Idempotency-Key`; kinds en `core/offline/offline_dispatcher.dart`; path params como `'@shipmentId'`.
   Fotos: `photoUploadQueueProvider`/`enqueueDeliveryPhotoProvider` (kind `pod`/`damage`). Feedback: `showSubmitOutcome`.
+  Cada handler recibe `(LogisticsApi api, Dio dio, String key, Map payload)`: para un endpoint cuyo contrato
+  **aún no está en el cliente generado** (contrato nuevo que se deriva al backend), el handler usa **`dio`
+  directo** (header `Idempotency-Key`) en vez del DTO generado — así se encola/reintenta igual sin regenerar
+  el cliente, y soporta campos/valores que el enum generado no tiene (ej. `recordFailedDelivery` manda `reason`
+  como string de un catálogo configurable). Al desplegar el backend: regen + pasar el Dio directo al cliente.
+- **Catálogo configurable (patrón admin+chofer):** un catálogo que el admin administra y otro rol consume
+  (p. ej. motivos de no-entrega, `lib/core/catalog/`): modelo propio en `core/`, repo con **Dio directo** y
+  **fallback a constantes de fábrica** si el backend aún no tiene el endpoint (404/405) o no hay red
+  (offline-first: el chofer nunca queda sin opciones). FutureProvider para el chofer (activos) y otro
+  autoDispose para el admin (todos, `ref.invalidate` tras cada cambio). En los tests de las pantallas que lo
+  consumen, **overridear el FutureProvider** para no tocar red.
 - **Cámara/escáner (seams para tests):** `scanCode(context, …)` → delega en `codeScannerProvider`;
   fotos con `ref.read(photoPickerProvider)(maxWidth: kEvidencePhotoMaxWidth, imageQuality: kEvidencePhotoQuality)`;
   previews `Image.file(cacheWidth: 800)`. Feedback de escaneo: `scanFeedbackFor(context, success:)`.
@@ -227,6 +238,13 @@ renombrar las referencias de la app/tests y los imports `models/dataN.dart` comp
   generado exige el campo; el staging viejo no lo manda → el parseo del objeto entero falla, p. ej. toda la
   lista de envíos entregados). Avisar al dueño: desplegar backend + app juntos, no la app sola contra staging
   viejo. Alternativa: pedir al backend que el campo sea nullable (pasó con `delivery_evidence.with_shortage`).
+- **Un VALOR nuevo en un enum entra con el regen y NO rompe nada antes.** Cada enum generado trae `$unknown`
+  (fallback) y `fromJson` mapea cualquier string desconocido ahí, así que un valor nuevo del backend (ej.
+  `SKIPPED` en `DriverRouteStopStatus`, `PARTIALLY_DELIVERED` en `DeliveryStatus`, dic-2026) deserializa sin
+  crash y los `switch` con default `_` siguen compilando. Pero **`$unknown` pierde el string**: no se puede
+  darle etiqueta/tono propio hasta regenerar (ni referenciar `.nuevoValor`). Tras el regen, agregarle su caso
+  a los `switch` de UI (label/color/tono/ícono). Si un valor YA está en el enum pero sin caso (quedó en el
+  `_`), ese sí se etiqueta sin esperar regen.
 - **UN SOLO regen coordinado** cuando el backend tiene mucho spec en vuelo sin commitear: regenerar trae TODO
   de una (acopla trabajo no desplegado y puede renumerar). Esperar la señal "SPEC ESTABLE" del backend (o el
   commit/deploy del dueño) y regenerar una vez con todo. Ver [[realtime-sockets-contract]], skill
@@ -365,6 +383,8 @@ en uso (ver regla 0b).
 | CI (runner Linux): `Install NDK (Side by side) 27.0.12077973 failed` → `Error on ZipFile unknown archive` / `Archive is not a ZIP archive`, build cae configurando `:app` | `android/app/build.gradle.kts` fija `ndkVersion` → AGP intenta auto-instalar el NDK y el zip que baja el instalador de Gradle sale corrupto (mirror responde algo que no es el zip) | Pre-instalar el NDK con `sdkmanager` ANTES del build, en cada job que compila Android (`.github/workflows/ci.yml`, jobs `build-apk` y `release-apk`): `yes \| "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.0.12077973"` con reintentos + `rm -rf $ANDROID_HOME/ndk/27.0.12077973` entre intentos. NO quitar el `ndkVersion` (está pineado a propósito) |
 | `'bash\r': No such file or directory`, exited 127, consola de play se cierra al segundo | VS Code usa `C:\flutter` (CRLF) en vez del Flutter de WSL | `.vscode/settings.json` → `dart.flutterSdkPath=~/sdk/flutter` + Reload Window |
 | Emulador aparece `unauthorized` | adb de WSL usa llave nueva que el emulador no confía | Copiar `adbkey{,.pub}` de Windows a `~/.android/` y reiniciar adb |
+| `flutter run` falla: `adb server version (40) doesn't match this client (41)` / `unknown host service` / `cannot connect to daemon` (la build sale OK, adb no) | **AirDroid Cast** trae su adb VIEJO (v40) y su watchdog `AirDroidCast.exe` revive `adb_helper.exe` ocupando `127.0.0.1:5037`; el adb v41 del SDK no puede quedarse | `Get-NetTCPConnection -LocalPort 5037 -State Listen` para ver al intruso; cerrar `AirDroidCast.exe` (no solo el helper, lo revive) + matar `adb_helper`/`adb`; `& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" start-server; … devices`. Mantener AirDroid cerrado al desarrollar. Ver `adb-airdroid-version-conflict` |
+| `flutter analyze` falla en CI por `unnecessary_non_null_assertion` que antes no estaba | `dart format` partió la línea y dejó el `// ignore:` final en OTRA línea → ya no suprime; o el flujo promovió la var a no-nulo y el `!` sobra | Preferir quitar el `!` (si el flujo ya garantiza no-nulo) a poner `// ignore:` en una línea que el formateo puede quebrar. Correr `dart format` (3.32) ANTES de dar por hecho; el CI corre `dart format --output=none --set-exit-if-changed lib test` y `flutter analyze` |
 | `flutter test`: `Failed to load dynamic library 'libsqlite3.so'` (tests Drift) | WSL/Linux solo trae `libsqlite3.so.0`, no el symlink sin versión | Ya resuelto: `test/flutter_test_config.dart` redirige la carga a `.so.0` (no borrarlo). No requiere root |
 | `flutter test integration_test`: mismo `libsqlite3.so` que arriba, solo en e2e | `flutter_test_config.dart` NO se hereda entre carpetas: el de `test/` no cubre `integration_test/` | Ya resuelto: `integration_test/flutter_test_config.dart` (copia del de `test/`). No borrarlo |
 | e2e: `MissingPluginException(... mobile_scanner ...)` al escanear | La pantalla usa `scanContinuous` (`continuousScannerProvider`) y el e2e solo overrideaba `codeScannerProvider` → abre el escáner REAL | `e2e_app.dart` cablea `continuousScannerProvider.overrideWithValue(h.scanner.callContinuous)`; el texto de `ScanFeedback` NO aparece en pantalla (vive en el overlay) → verificar por `h.scanner.continuousMessages`. Ver `.claude/memory/test-battery-and-infra.md` |
@@ -435,3 +455,4 @@ en uso (ver regla 0b).
 | El chofer da permiso de ubicación pero la app lo deja en la **pantalla bloqueada** (Honor/Magic OS, otros) | El gate exigía "Permitir siempre" (`locationAlways`/ACCESS_BACKGROUND_LOCATION); Android 11+ no lo da por diálogo y Honor lo esconde/reporta mal | Exigir solo PRIMER PLANO (`ensurePermission`): el foreground service de tipo `location` alcanza. Ver sección "Robustez por marca" y `location-permission-foreground-honor` |
 | La notificación de ruta (o la isla) **no se espeja al reloj** (Samsung/Wear OS) pero WhatsApp sí | Es de **foreground service (ongoing)**; los relojes NO espejan las ongoing. La isla es un overlay del teléfono, nunca viaja | Postear una notificación NORMAL aparte (`WearMirror`, no-ongoing, que alerta ≥1 vez). Igual depende del ajuste por-app del reloj. Lo garantizado = app de reloj `:wear` (Data Layer). Ver `wear-os-data-layer` |
 | El **tile de Wear OS queda en blanco** aunque el `:wear` esté instalado | `EdgeContentLayout`/`CircularProgressIndicator`/`PrimaryLayout`/`screenShape` de ProtoLayout no renderizan en algunos relojes | Caja centrada + texto (`Box`+`Column`+`Text`); nunca dejar el tile vacío (default "Sin ruta activa"). Validar compilando en el reloj (no lo cubre `analyze`) |
+| Un botón flotante sobre un mapa (zoom, "seguir", "Ayuda") deja de recibir el toque en tests (`tap` avisa "would not hit test", el `onPressed` no corre) tras sumar un widget de solo-efecto al `Stack` | Un hijo **sin posicionar** (p. ej. un `SizedBox.shrink()` de efecto) en el mismo `Stack` que el mapa interfiere con el hit-test de los botones hermanos de encima | Posicionar el widget de efecto en 0×0 (`Positioned(left:0, top:0, width:0, height:0, child: …)`): sigue en el árbol (escucha providers) pero no participa del layout ni del hit-test. Visto en `active_delivery_screen.dart` con `AutoArrivalReporter` |

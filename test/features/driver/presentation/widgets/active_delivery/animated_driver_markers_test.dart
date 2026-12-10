@@ -68,8 +68,10 @@ void main() {
   testWidgets('los fixes siguientes se deslizan: queda a mitad de camino', (
     tester,
   ) async {
-    final move = await _pump(tester, initial: const LatLng(-17.79, -63.19));
-    // Primer fix: snap (deja marcada la hora del fix anterior).
+    final move = await _pump(tester, initial: const LatLng(-17.79, -63.20));
+    // Primer fix: snap (deja marcada la hora del fix anterior). Debe ser un
+    // punto DISTINTO del inicial para que didUpdateWidget corra y registre la
+    // hora; si fuera igual, el guardado `old.target == target` lo saltaría.
     move(const LatLng(-17.79, -63.19));
     await tester.pump();
     // Segundo fix (2 s después, según el reloj): desliza en 2 s.

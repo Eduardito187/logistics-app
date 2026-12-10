@@ -11,6 +11,7 @@ import 'package:logistics_app/core/api/models/preparation_scan_request.dart';
 import 'package:logistics_app/core/api/models/proof_of_delivery_request.dart';
 import 'package:logistics_app/core/api/models/receive_unit_at_node_request.dart';
 import 'package:logistics_app/core/api/models/scan_request.dart';
+import 'package:logistics_app/core/api/models/stop_arrived_request.dart';
 import 'package:logistics_app/core/api/models/truck_position_input.dart';
 import 'package:logistics_app/core/api/models/unload_scan_request.dart';
 import 'package:logistics_app/core/offline/offline_dispatcher.dart';
@@ -125,6 +126,11 @@ void main() {
         'recordStoreDrop',
         'recordFailedDelivery',
         'recordProofOfDelivery',
+        'markStopArrived',
+        'skipStop',
+        'unskipStop',
+        'resolveDeliveryFailure',
+        'carrierHandoff',
         'reportVehicleIncident',
         'reportDeliveryIssue',
         'updateDevicePushToken',
@@ -196,6 +202,110 @@ void main() {
       expect(execRec.named[#body], isA<ProofOfDeliveryRequest>());
       expect(execRec.named[#idempotencyKey], 'KEY-1');
     });
+
+    test(
+      'recordProofOfDelivery con COD → POST crudo por Dio directo (payment)',
+      () async {
+        // Con `payment` el POD va por Dio directo al MISMO endpoint (el DTO
+        // generado no modela `payment`); sin COD iría por el cliente generado.
+        await run('recordProofOfDelivery', {
+          ..._scanBase(),
+          'confirmation': 'OK',
+          'payment': {
+            'method': 'cash',
+            'amount_cents': 15000,
+            'currency': 'BOB',
+          },
+        });
+        expect(capturedRequest, isNotNull);
+        expect(capturedRequest!.path, '/app/deliveries/proof-of-delivery');
+        final data = capturedRequest!.data as Map<String, Object?>;
+        expect(data['payment'], {
+          'method': 'cash',
+          'amount_cents': 15000,
+          'currency': 'BOB',
+        });
+        expect(capturedRequest!.headers['Idempotency-Key'], 'KEY-1');
+        // No tocó el cliente generado en este camino.
+        expect(execRec.member, isNull);
+      },
+    );
+
+    test(
+      'markStopArrived → execution.markStopArrived con @shipmentId',
+      () async {
+        await run('markStopArrived', {
+          '@shipmentId': 'sh-1',
+          'source': 'geofence',
+          'occurred_at': '2026-10-15T12:00:00.000Z',
+          'lat': -16.5,
+          'lng': -68.1,
+        });
+        expect(execRec.member, #markStopArrived);
+        expect(execRec.named[#shipmentId], 'sh-1');
+        expect(execRec.named[#body], isA<StopArrivedRequest>());
+        expect(execRec.named[#idempotencyKey], 'KEY-1');
+      },
+    );
+
+    test('skipStop → POST /app/deliveries/{id}/skip (Dio directo)', () async {
+      await run('skipStop', {
+        '@shipmentId': 'sh-1',
+        'occurred_at': '2026-10-15T12:00:00.000Z',
+        'reason': 'Cliente ausente',
+      });
+      expect(capturedRequest!.path, '/app/deliveries/sh-1/skip');
+      final data = capturedRequest!.data as Map<String, Object?>;
+      expect(data['reason'], 'Cliente ausente');
+      // El path param NO viaja en el body.
+      expect(data.containsKey('@shipmentId'), isFalse);
+      expect(capturedRequest!.headers['Idempotency-Key'], 'KEY-1');
+    });
+
+    test(
+      'unskipStop → POST /app/deliveries/{id}/unskip (Dio directo)',
+      () async {
+        await run('unskipStop', {
+          '@shipmentId': 'sh-2',
+          'occurred_at': '2026-10-15T12:00:00.000Z',
+        });
+        expect(capturedRequest!.path, '/app/deliveries/sh-2/unskip');
+        expect(capturedRequest!.headers['Idempotency-Key'], 'KEY-1');
+      },
+    );
+
+    test(
+      'resolveDeliveryFailure → POST /app/deliveries/{id}/resolve-failure',
+      () async {
+        await run('resolveDeliveryFailure', {
+          '@shipmentId': 'sh-3',
+          'resolution': 'RESCHEDULED',
+          'target_date': '2026-10-20',
+        });
+        expect(capturedRequest!.path, '/app/deliveries/sh-3/resolve-failure');
+        final data = capturedRequest!.data as Map<String, Object?>;
+        expect(data['resolution'], 'RESCHEDULED');
+        expect(data['target_date'], '2026-10-20');
+        expect(data.containsKey('@shipmentId'), isFalse);
+        expect(capturedRequest!.headers['Idempotency-Key'], 'KEY-1');
+      },
+    );
+
+    test(
+      'carrierHandoff → POST /app/deliveries/{id}/carrier-handoff',
+      () async {
+        await run('carrierHandoff', {
+          '@shipmentId': 'sh-4',
+          'carrier_hub_node_id': 'node-9',
+          'occurred_at': '2026-10-15T12:00:00.000Z',
+        });
+        expect(capturedRequest!.path, '/app/deliveries/sh-4/carrier-handoff');
+        final data = capturedRequest!.data as Map<String, Object?>;
+        expect(data['carrier_hub_node_id'], 'node-9');
+        expect(data.containsKey('@shipmentId'), isFalse);
+        expect(capturedRequest!.headers['Idempotency-Key'], 'KEY-1');
+      },
+    );
 
     test('recordNodeReception → execution.recordNodeReception', () async {
       await run('recordNodeReception', {..._scanBase(), 'node_id': 'n1'});

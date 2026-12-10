@@ -9,11 +9,11 @@ import 'corridor_format.dart';
 
 /// Selector de corredor: UN solo control que resuelve origen, destino y tipo.
 ///
-/// Lista los corredores REALES del transportista (derivados de sus
-/// liquidaciones) con nombres legibles; al elegir uno queda definido el par
-/// origen→destino y su tipo, así que no hay códigos que tipear ni 404 por un
-/// typo. Si el transportista todavía no tiene liquidaciones (o no se pudieron
-/// traer), degrada a una entrada manual explicando por qué.
+/// Lista los corredores REALES del transportista (catálogo del backend, con
+/// respaldo en sus liquidaciones) con nombres legibles; al elegir uno queda
+/// definido el par origen→destino y su tipo, así que no hay códigos que tipear
+/// ni 404 por un typo. Si el transportista todavía no tiene corredores (o no se
+/// pudieron traer), degrada a una entrada manual explicando por qué.
 class CorridorPicker extends ConsumerStatefulWidget {
   const CorridorPicker({
     super.key,
@@ -91,8 +91,8 @@ class _CorridorPickerState extends ConsumerState<CorridorPicker> {
       ),
       data: (list) => list.isEmpty
           ? _manualEntry(
-              'Todavía no tenemos corredores tuyos (aparecen con tu primera '
-              'liquidación). Escribí el origen y el destino tal como figuran '
+              'Todavía no tenemos corredores tuyos (aparecen cuando tenés una '
+              'tarifa cargada). Escribí el origen y el destino tal como figuran '
               'en tu contrato.',
             )
           : _dropdown(list),
@@ -129,7 +129,7 @@ class _CorridorPickerState extends ConsumerState<CorridorPicker> {
           isExpanded: true,
           decoration: const InputDecoration(
             labelText: 'Corredor',
-            helperText: 'Tus rutas, según tus liquidaciones',
+            helperText: 'Tus rutas con tarifa',
           ),
           hint: const Text('Elegí tu corredor'),
           items: [

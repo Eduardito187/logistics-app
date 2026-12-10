@@ -19,6 +19,7 @@ import '../../domain/usecases/get_vehicle_utilization.dart';
 import '../../domain/usecases/list_active_drivers.dart';
 import '../../domain/usecases/list_vehicle_deliveries.dart';
 import 'locally_settled_stops.dart';
+import 'locally_skipped_stops.dart';
 
 /// Fecha de la ruta del día. Se normaliza a medianoche para la consulta por día.
 class SelectedDateNotifier extends Notifier<DateTime> {
@@ -147,6 +148,8 @@ final driverRouteProvider = FutureProvider.autoDispose<DriverRoute>((
   // Lo que el backend ya devuelve resuelto deja de contarse como resuelto
   // localmente (fuera del build: después del await).
   ref.read(locallySettledStopsProvider.notifier).reconcile(route);
+  // Una parada saltada que el backend ya cerró deja de estar "saltada".
+  ref.read(locallySkippedStopsProvider.notifier).reconcile(route);
   return route;
 });
 

@@ -55,6 +55,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             if (session?.role.usesLabelPrinter ?? false) ...[
               PrinterSection(defaultUser: _defaultPrinterUser()),
               const SizedBox(height: 12),
+              SectionCard(
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const AnimatedAppIcon(AppIcon.printing),
+                  title: const Text('Impresoras de la sede'),
+                  subtitle: const Text(
+                    'Qué impresoras de red hay disponibles.',
+                  ),
+                  trailing: const AnimatedAppIcon(AppIcon.chevronRight),
+                  onTap: () => context.push('/settings/printers'),
+                ),
+              ),
+              const SizedBox(height: 12),
             ],
             const FieldUseSection(),
             const SizedBox(height: 12),

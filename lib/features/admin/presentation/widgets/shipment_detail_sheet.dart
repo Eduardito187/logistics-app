@@ -116,6 +116,20 @@ class _ShipmentDetailSheetState extends ConsumerState<ShipmentDetailSheet> {
     );
   }
 
+  /// Cambiar el nivel de servicio del envío (standard/express/same_day).
+  void _serviceLevel() {
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    router.push('/supervisor/shipments/${shipment.id}/service-level');
+  }
+
+  /// Fijar el cobro contra entrega (COD) del envío.
+  void _setCod() {
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    router.push('/supervisor/shipments/${shipment.id}/cod');
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -175,6 +189,24 @@ class _ShipmentDetailSheetState extends ConsumerState<ShipmentDetailSheet> {
                     excludeFromSemantics: true,
                   ),
                   label: const Text('Reprogramar'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _serviceLevel,
+                  icon: const AnimatedAppIcon(
+                    AppIcon.speed,
+                    excludeFromSemantics: true,
+                  ),
+                  label: const Text('Nivel de servicio'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _setCod,
+                  icon: const AnimatedAppIcon(
+                    AppIcon.payments,
+                    excludeFromSemantics: true,
+                  ),
+                  label: const Text('Cobro contra entrega'),
                 ),
               ],
               if (_closableTransfer) ...[

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logistics_app/core/api/models/carrier.dart';
 import 'package:logistics_app/core/api/models/corridor_type.dart';
+import 'package:logistics_app/core/api/models/vehicle_class.dart';
 import 'package:logistics_app/core/network/api_exception.dart';
 import 'package:logistics_app/features/carrier/data/repositories/carrier_repository_impl.dart';
 import 'package:logistics_app/features/carrier/domain/models/carrier_corridor.dart';
@@ -98,9 +99,44 @@ void main() {
   });
 
   group('carrierCorridorsProvider', () {
-    test('deriva los corredores únicos de las liquidaciones', () async {
+    test('usa el catálogo del backend cuando responde (con etiquetas y '
+        'clases)', () async {
       final container = _container(
         FakeCarrierRepository(
+          onListCorridors: (carrierId) async => [
+            CarrierCorridor(
+              from: 'cd-santa-cruz',
+              to: 'store-scz-centro',
+              type: CorridorType.cdToStore,
+              fromLabel: 'CD Santa Cruz',
+              toLabel: 'Tienda SCZ Centro',
+              vehicleClasses: const [VehicleClass.truck, VehicleClass.trailer],
+            ),
+          ],
+          // Si tocara las liquidaciones, el test falla: el catálogo manda.
+          onListSettlements: (_) async =>
+              throw StateError('no debería derivar de liquidaciones'),
+        ),
+      );
+
+      final corridors = await container.read(
+        carrierCorridorsProvider('c1').future,
+      );
+      expect(corridors, hasLength(1));
+      expect(corridors.single.fromLabel, 'CD Santa Cruz');
+      expect(corridors.single.toLabel, 'Tienda SCZ Centro');
+      expect(corridors.single.vehicleClasses, [
+        VehicleClass.truck,
+        VehicleClass.trailer,
+      ]);
+    });
+
+    test('si el catálogo falla, deriva los corredores de las liquidaciones '
+        '(respaldo)', () async {
+      final container = _container(
+        FakeCarrierRepository(
+          onListCorridors: (_) async =>
+              throw const ApiException(status: 503, title: 'Sin catálogo'),
           onListSettlements: (_) async => [
             settlement(
               corridorFrom: 'cd-santa-cruz',
@@ -133,19 +169,31 @@ void main() {
           ),
         ),
       );
+      // El respaldo no trae etiquetas ni clases.
+      final derived = corridors.firstWhere((c) => c.from == 'cd-santa-cruz');
+      expect(derived.fromLabel, isNull);
+      expect(derived.vehicleClasses, isEmpty);
     });
 
-    test('sin liquidaciones no hay corredores', () async {
-      final container = _container(FakeCarrierRepository());
-      expect(
-        await container.read(carrierCorridorsProvider('c1').future),
-        isEmpty,
-      );
-    });
+    test(
+      'catálogo vacío = no hay corredores (sin tocar liquidaciones)',
+      () async {
+        final container = _container(
+          FakeCarrierRepository(onListCorridors: (_) async => const []),
+        );
+        expect(
+          await container.read(carrierCorridorsProvider('c1').future),
+          isEmpty,
+        );
+      },
+    );
 
-    test('propaga el error de API (la pantalla degrada a manual)', () async {
+    test('si el catálogo y el respaldo fallan, propaga el error de API (la '
+        'pantalla degrada a manual)', () async {
       final container = _container(
         FakeCarrierRepository(
+          onListCorridors: (_) async =>
+              throw const ApiException(status: 503, title: 'Sin catálogo'),
           onListSettlements: (_) async =>
               throw const ApiException(status: 503, title: 'Caído'),
         ),

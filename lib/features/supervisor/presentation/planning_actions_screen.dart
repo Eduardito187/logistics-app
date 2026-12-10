@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/icons/icons.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/layout/responsive_body.dart';
+import '../../../core/realtime/realtime_bus.dart';
+import '../../../core/realtime/realtime_listener.dart';
 import '../../../core/widgets/empty_state.dart';
 import 'controllers/planning_controllers.dart';
 import 'controllers/supervisor_controllers.dart';
@@ -23,7 +25,12 @@ class PlanningActionsScreen extends ConsumerWidget {
     final canPlan = ref.watch(canPlanProvider);
     final date = ref.watch(plansDateProvider);
 
-    return Scaffold(
+    // Esta pantalla ES donde vive la planificación (la tarjeta con "Planificando…"
+    // y el estado de la corrida). Por eso escucha el tema de planificación en
+    // tiempo real: cuando la corrida avanza en el backend, el evento refresca su
+    // estado y la lista sin preguntar por tiempo (la tarjeta no consulta cuando
+    // el socket está vivo; depende de este listener).
+    final scaffold = Scaffold(
       appBar: AppBar(title: const Text('Planificación del día')),
       body: canPlan
           ? ResponsiveBody(
@@ -44,6 +51,21 @@ class PlanningActionsScreen extends ConsumerWidget {
                   'No tenés permiso para planificar. Mirá las rutas en '
                   'la sección de rutas.',
             ),
+    );
+
+    return RealtimeListener(
+      topic: RealtimeTopic.planning,
+      onEvent: (event) {
+        if (!planEventIsFor(event, ref.read(plansDateProvider))) return;
+        switch (event.name) {
+          case 'planning.run.updated':
+            ref.invalidate(dailyPlanRunProvider);
+            ref.invalidate(plansProvider);
+          case 'plans.updated':
+            ref.invalidate(plansProvider);
+        }
+      },
+      child: scaffold,
     );
   }
 }

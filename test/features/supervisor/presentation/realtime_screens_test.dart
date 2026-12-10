@@ -7,6 +7,7 @@ import 'package:logistics_app/core/realtime/realtime_bus.dart';
 import 'package:logistics_app/features/supervisor/data/repositories/supervisor_repository_impl.dart';
 import 'package:logistics_app/features/supervisor/presentation/controllers/planning_controllers.dart';
 import 'package:logistics_app/features/supervisor/presentation/controllers/supervisor_controllers.dart';
+import 'package:logistics_app/features/supervisor/presentation/planning_actions_screen.dart';
 import 'package:logistics_app/features/supervisor/presentation/supervisor_fleet_screen.dart';
 import 'package:logistics_app/features/supervisor/presentation/supervisor_plan_detail_screen.dart';
 import 'package:logistics_app/features/supervisor/presentation/supervisor_plans_screen.dart';
@@ -183,7 +184,7 @@ void main() {
     ) async {
       final repo = FakeSupervisorRepository()
         ..run = _run(AutoPlanRunStatus.processing);
-      final c = await _pump(tester, repo, const SupervisorPlansScreen());
+      final c = await _pump(tester, repo, const PlanningActionsScreen());
       c.read(realtimeLiveProvider.notifier).set({RealtimeTopic.planning});
       await _settle(tester);
       expect(find.text('Planificando…'), findsOneWidget);

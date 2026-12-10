@@ -1,5 +1,10 @@
 import 'package:intl/intl.dart';
 
+// `looksLikeUuid`/`readableOrderReference` viven en core/text/order_reference
+// (compartidos con el chofer); se re-exportan para quien importe este archivo.
+import '../../../core/text/order_reference.dart';
+export '../../../core/text/order_reference.dart'
+    show looksLikeUuid, readableOrderReference;
 import '../../../core/api/models/alert_severity.dart';
 import '../../../core/api/models/alert_type.dart';
 import '../../../core/api/models/plan_status.dart';
@@ -83,27 +88,6 @@ String? alertDetailText(Object? detail) {
   }
   return null;
 }
-
-/// Patrón de UUID (8-4-4-4-12 hex). Algunos pedidos traen el UUID de la orden
-/// como `order_reference` (dispatcher OMS→logística); el dueño NO quiere ver
-/// UUIDs, así que ese "código" se trata como si no hubiera referencia legible.
-final RegExp _uuidPattern = RegExp(
-  r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-'
-  r'[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-);
-
-/// `true` si [value] parece un UUID (no es un código legible para mostrar).
-bool looksLikeUuid(String? value) =>
-    value != null && _uuidPattern.hasMatch(value.trim());
-
-/// Referencia de pedido LEGIBLE, o `null` si no hay o si es un UUID (que no se
-/// muestra). Úsese para no pintar nunca un identificador interno.
-String? readableOrderReference(String? orderReference) =>
-    orderReference == null ||
-        orderReference.isEmpty ||
-        looksLikeUuid(orderReference)
-    ? null
-    : orderReference;
 
 /// Título de una parada: el pedido si se conoce y es legible; si no, su
 /// posición. Nunca un identificador interno (UUID).

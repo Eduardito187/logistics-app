@@ -229,8 +229,12 @@ void main() {
 
     Future<void> pumpMap(WidgetTester tester, List<VehicleLive> fleet) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(body: FleetMap(vehicles: fleet)),
+        // ProviderScope: FleetMap incluye OsmTileLayer, que lee
+        // mapTileUrlProvider (necesita un ProviderScope ancestro).
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(body: FleetMap(vehicles: fleet)),
+          ),
         ),
       );
       await tester.pump(const Duration(milliseconds: 50));

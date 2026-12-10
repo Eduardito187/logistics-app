@@ -24,6 +24,11 @@ const Map<String, OfflineActionHandler> offlineHandlers = {
   'recordStoreDrop': _recordStoreDrop,
   'recordFailedDelivery': _recordFailedDelivery,
   'recordProofOfDelivery': _recordProofOfDelivery,
+  'markStopArrived': _markStopArrived,
+  'skipStop': _skipStop,
+  'unskipStop': _unskipStop,
+  'resolveDeliveryFailure': _resolveDeliveryFailure,
+  'carrierHandoff': _carrierHandoff,
   'reportVehicleIncident': _reportVehicleIncident,
   'ingestTruckPosition': _ingestTruckPosition,
   'recordVehiclePings': _recordVehiclePings,
@@ -110,15 +115,130 @@ Future<void> _recordFailedDelivery(
   );
 }
 
+/// Prueba de entrega (POD). Por defecto va por el cliente generado. Si la
+/// entrega tiene cobro CONTRA ENTREGA (COD), el payload trae `payment`
+/// (`{method, amount_cents, currency}`), campo que el DTO generado NO modela
+/// todavía (deriva del spec): en ese caso se manda el payload CRUDO por Dio
+/// directo al MISMO endpoint, con la `Idempotency-Key` por cabecera. El camino
+/// sin COD queda intacto.
 Future<void> _recordProofOfDelivery(
   LogisticsApi api,
   Dio dio,
   String key,
   Map<String, Object?> p,
 ) {
+  if (p['payment'] != null) {
+    return dio.post<Object?>(
+      '/app/deliveries/proof-of-delivery',
+      data: p,
+      options: Options(headers: {'Idempotency-Key': key}),
+    );
+  }
   return api.execution.recordProofOfDelivery(
     body: ProofOfDeliveryRequest.fromJson(p),
     idempotencyKey: key,
+  );
+}
+
+/// Reporte de llegada a la parada (geocerca automática o manual "Llegué"). El
+/// envío va en el path (`@shipmentId`); el resto del payload es el body de
+/// [StopArrivedRequest] (`source`, `occurred_at`, GPS opcional). Primera
+/// llegada gana en el backend, así que auto y manual son idempotentes.
+Future<void> _markStopArrived(
+  LogisticsApi api,
+  Dio dio,
+  String key,
+  Map<String, Object?> p,
+) {
+  final shipmentId = p['@shipmentId']! as String;
+  return api.execution.markStopArrived(
+    shipmentId: shipmentId,
+    body: StopArrivedRequest.fromJson({
+      for (final entry in p.entries)
+        if (!entry.key.startsWith('@')) entry.key: entry.value,
+    }),
+    idempotencyKey: key,
+  );
+}
+
+/// Saltar una parada (seguir con la siguiente y volver después). Cuerpo
+/// `{occurred_at, reason?}`. NO está en el cliente generado (deriva del spec):
+/// va por Dio directo. El envío va en el path (`@shipmentId`).
+Future<void> _skipStop(
+  LogisticsApi api,
+  Dio dio,
+  String key,
+  Map<String, Object?> p,
+) {
+  final shipmentId = p['@shipmentId']! as String;
+  return dio.post<Object?>(
+    '/app/deliveries/$shipmentId/skip',
+    data: {
+      for (final entry in p.entries)
+        if (!entry.key.startsWith('@')) entry.key: entry.value,
+    },
+    options: Options(headers: {'Idempotency-Key': key}),
+  );
+}
+
+/// Retomar una parada saltada. Cuerpo `{occurred_at}`. Dio directo (no está en
+/// el cliente generado). El envío va en el path (`@shipmentId`).
+Future<void> _unskipStop(
+  LogisticsApi api,
+  Dio dio,
+  String key,
+  Map<String, Object?> p,
+) {
+  final shipmentId = p['@shipmentId']! as String;
+  return dio.post<Object?>(
+    '/app/deliveries/$shipmentId/unskip',
+    data: {
+      for (final entry in p.entries)
+        if (!entry.key.startsWith('@')) entry.key: entry.value,
+    },
+    options: Options(headers: {'Idempotency-Key': key}),
+  );
+}
+
+/// Resolver una no-entrega (tras una entrega fallida): reprogramar, reintentar
+/// hoy o devolver a depósito. Cuerpo `{resolution, target_date?}` (`target_date`
+/// es fecha de calendario `Y-m-d`, requerida al reprogramar). Dio directo (no
+/// está en el cliente generado). El envío va en el path (`@shipmentId`).
+Future<void> _resolveDeliveryFailure(
+  LogisticsApi api,
+  Dio dio,
+  String key,
+  Map<String, Object?> p,
+) {
+  final shipmentId = p['@shipmentId']! as String;
+  return dio.post<Object?>(
+    '/app/deliveries/$shipmentId/resolve-failure',
+    data: {
+      for (final entry in p.entries)
+        if (!entry.key.startsWith('@')) entry.key: entry.value,
+    },
+    options: Options(headers: {'Idempotency-Key': key}),
+  );
+}
+
+/// Entregar al transportista (handoff): cierra la parada como "entregado al
+/// transportista", NO como entregado al cliente. Cuerpo `{carrier_hub_node_id,
+/// carrier_id?, occurred_at?, lat?, lng?, idempotency_key}`. Dio directo (no
+/// está en el cliente generado). El envío va en el path (`@shipmentId`).
+Future<void> _carrierHandoff(
+  LogisticsApi api,
+  Dio dio,
+  String key,
+  Map<String, Object?> p,
+) {
+  final shipmentId = p['@shipmentId']! as String;
+  return dio.post<Object?>(
+    '/app/deliveries/$shipmentId/carrier-handoff',
+    data: {
+      for (final entry in p.entries)
+        if (!entry.key.startsWith('@')) entry.key: entry.value,
+    },
+    options: Options(headers: {'Idempotency-Key': key}),
   );
 }
 
