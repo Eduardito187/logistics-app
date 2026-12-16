@@ -99,6 +99,7 @@ class UnitProductRow extends StatelessWidget {
     required this.status,
     this.shelf,
     this.showLabelCode = false,
+    this.onMarkByHand,
   });
 
   final String unitId;
@@ -109,6 +110,11 @@ class UnitProductRow extends StatelessWidget {
   /// Mostrar el código de la etiqueta del producto (recojo en tienda): con el
   /// nombre y el SKU, es lo que el personal usa para ubicarlo en su almacén.
   final bool showLabelCode;
+
+  /// Respaldo para cuando la etiqueta está dañada y no escanea (recojo en
+  /// tienda): un botón "Marcar a mano" en las filas PENDIENTES. `null` = sin
+  /// respaldo (recepción y el resto de los flujos no lo usan).
+  final VoidCallback? onMarkByHand;
 
   static const double _thumb = 48;
 
@@ -175,12 +181,34 @@ class UnitProductRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           // En teléfonos chicos con letra grande la pastilla se achica en vez
-          // de desbordar la fila.
+          // de desbordar la fila. Abajo, solo en filas pendientes con respaldo,
+          // el botón "Marcar a mano" (etiqueta dañada que no escanea).
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 112),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: StatusPill(text, tone: tone, icon: icon),
+            constraints: const BoxConstraints(maxWidth: 132),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: StatusPill(text, tone: tone, icon: icon),
+                ),
+                if (status == UnitRowStatus.pending && onMarkByHand != null)
+                  TextButton.icon(
+                    onPressed: onMarkByHand,
+                    icon: const AnimatedAppIcon(
+                      AppIcon.keyboard,
+                      size: 18,
+                      excludeFromSemantics: true,
+                    ),
+                    label: const Text('Marcar a mano'),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      visualDensity: VisualDensity.compact,
+                      textStyle: theme.textTheme.labelMedium,
+                    ),
+                  ),
+              ],
             ),
           ),
         ],

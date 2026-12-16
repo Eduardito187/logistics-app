@@ -87,7 +87,9 @@ void main() {
     expect(find.text('2. Foto de entrega (obligatoria)'), findsOneWidget);
     expect(find.textContaining('Firma del cliente'), findsNothing);
     expect(find.textContaining('Documento'), findsNothing);
-    expect(_register(tester).onPressed, isNull);
+    // El botón es tocable y avisa qué falta (no queda gris y mudo).
+    expect(_register(tester).onPressed, isNotNull);
+    expect(find.textContaining('Falta:'), findsWidgets);
   });
 
   testWidgets('escaneo + foto → descarga por producto y cierre store-drop', (
@@ -120,10 +122,10 @@ void main() {
 
     await tester.tap(find.text('Escanear producto'));
     await tester.pumpAndSettle();
-    // Con un solo producto de dos todavía no se puede registrar.
+    // Con un solo producto de dos todavía falta escanear: el botón lo avisa.
     await tester.tap(find.text('Tomar foto'));
     await tester.pumpAndSettle();
-    expect(_register(tester).onPressed, isNull);
+    expect(find.textContaining('Falta:'), findsWidgets);
 
     await tester.tap(find.text('Escanear siguiente'));
     await tester.pumpAndSettle();
@@ -179,7 +181,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tomar foto'));
     await tester.pumpAndSettle();
-    expect(_register(tester).onPressed, isNull);
+    expect(find.textContaining('Falta:'), findsWidgets);
 
     await tester.tap(find.text('Faltan productos'));
     await tester.pumpAndSettle();

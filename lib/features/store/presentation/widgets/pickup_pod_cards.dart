@@ -264,6 +264,7 @@ class PickupUnitsCard extends ConsumerWidget {
     required this.shipmentId,
     required this.scanned,
     required this.delivered,
+    this.onMarkByHand,
   });
 
   final String shipmentId;
@@ -273,6 +274,10 @@ class PickupUnitsCard extends ConsumerWidget {
 
   /// IDs de productos ya entregados (confirmados o registrados acá).
   final Set<String> delivered;
+
+  /// Marcar un producto PENDIENTE a mano (etiqueta dañada que no escanea).
+  /// `null` oculta el botón.
+  final void Function(String unitId)? onMarkByHand;
 
   static const String _title = '4 · Productos del pedido';
 
@@ -314,16 +319,21 @@ class PickupUnitsCard extends ConsumerWidget {
         itemCount: units.length,
         itemBuilder: (context, index) {
           final unit = units[index];
+          final isDelivered = delivered.contains(unit.unitId);
+          final isScanned = scanned.contains(unit.unitId);
           return UnitProductRow(
             key: ValueKey(unit.unitId),
             unitId: unit.unitId,
             product: trackingProduct(unit),
             showLabelCode: true,
-            status: delivered.contains(unit.unitId)
+            status: isDelivered
                 ? UnitRowStatus.delivered
-                : scanned.contains(unit.unitId)
+                : isScanned
                 ? UnitRowStatus.scanned
                 : UnitRowStatus.pending,
+            onMarkByHand: (isDelivered || isScanned || onMarkByHand == null)
+                ? null
+                : () => onMarkByHand!(unit.unitId),
           );
         },
       ),

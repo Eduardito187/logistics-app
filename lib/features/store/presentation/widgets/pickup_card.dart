@@ -26,9 +26,10 @@ String? pickupArrivedAt(Shipment shipment) {
   return '${two(at.hour)}:${two(at.minute)}';
 }
 
-/// Tarjeta de un envío para entrega en mostrador: lleva al POD al tocarla. Los
-/// pedidos que el chofer ya dejó se marcan "Listo para retirar" (verde); los
-/// que siguen en camino muestran su estado, más apagados.
+/// Tarjeta de un envío para entrega en mostrador. Los pedidos que el chofer ya
+/// dejó se marcan "Listo para retirar" (verde) y al tocarlos abren la entrega
+/// (POD). Los que siguen EN CAMINO (grises) NO abren el POD —terminaba en "no
+/// es de este pedido"—: abren "Consultar pedido" para ver en qué estado van.
 class PickupCard extends StatelessWidget {
   const PickupCard({super.key, required this.shipment});
 
@@ -40,7 +41,9 @@ class PickupCard extends StatelessWidget {
     final ready = shipmentReadyForPickup(shipment);
     final arrivedAt = ready ? pickupArrivedAt(shipment) : null;
     return SectionCard(
-      onTap: () => context.push('/store/pickup/pod', extra: shipment),
+      onTap: () => ready
+          ? context.push('/store/pickup/pod', extra: shipment)
+          : context.push('/lookup', extra: shipment.externalId),
       // El listo para retirar resalta; el que está en camino queda neutro.
       padding: EdgeInsets.zero,
       child: IntrinsicHeight(

@@ -225,6 +225,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
         return;
       }
+      // 401 en el login = credenciales malas. El `detail` del backend puede no
+      // venir y el mensaje caería a "Sesión no válida" (confuso al ingresar):
+      // acá se fuerza un texto claro y accionable para el usuario no-técnico.
+      if (_isInvalidCredentials(error)) {
+        showErrorSnack(context, 'Usuario o contraseña incorrectos.');
+        return;
+      }
       showErrorSnack(context, error);
     });
 

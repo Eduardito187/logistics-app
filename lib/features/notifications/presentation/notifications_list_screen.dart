@@ -96,7 +96,9 @@ class _NotificationsListScreenState
     final limit = ref.watch(notificationsLimitProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Notificaciones')),
+      // "Avisos" (no "Notificaciones"): una sola palabra en toda la app — es la
+      // misma que la pestaña de navegación, para no confundir al usuario.
+      appBar: AppBar(title: const Text('Avisos')),
       body: ResponsiveBody(
         child: RefreshIndicator(
           onRefresh: () {
@@ -135,9 +137,9 @@ class _NotificationsListScreenState
                               hasScrollBody: false,
                               child: EmptyState(
                                 icon: AppIcon.alertsOff,
-                                title: 'Sin notificaciones',
+                                title: 'Sin avisos',
                                 message:
-                                    'No hay notificaciones en la operación '
+                                    'No hay avisos en la operación '
                                     'por ahora.',
                               ),
                             ),

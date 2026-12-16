@@ -14,6 +14,7 @@ import '../../../core/offline/offline_queue.dart';
 import '../../../core/offline/submit_feedback.dart';
 import '../../../core/scanning/scanner_screen.dart';
 import '../../../core/sharing/share_service.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_snack.dart';
 // Mismo proceso que la entrega del chofer (pedido del dueño): se reutilizan su
 // pad de firma, su almacén temporal de la firma y sus `kind` de evidencia.
@@ -188,6 +189,7 @@ class _PickupPodScreenState extends ConsumerState<PickupPodScreen> {
                           shipmentId: _shipment.id,
                           scanned: _scanned,
                           delivered: _delivered,
+                          onMarkByHand: _busy ? null : _markByHand,
                         ),
                       ],
                     ),
@@ -209,7 +211,10 @@ class _PickupPodScreenState extends ConsumerState<PickupPodScreen> {
                       child: Text(
                         _missingStepsText(),
                         textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppColors.warning,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   if (allDelivered)
@@ -218,8 +223,23 @@ class _PickupPodScreenState extends ConsumerState<PickupPodScreen> {
                       child: Text('Pedido entregado'),
                     )
                   else if (scanComplete)
+                    // Botón SIEMPRE tocable (no gris muerto): si falta la firma
+                    // o la foto, el toque lo dice con un aviso en vez de no
+                    // responder.
                     FilledButton.icon(
-                      onPressed: ready && !_busy ? _register : null,
+                      onPressed: _busy
+                          ? null
+                          : () {
+                              if (!ready) {
+                                showInfoSnack(
+                                  context,
+                                  _missingStepsText(),
+                                  bottomClearance: kBottomActionClearance,
+                                );
+                                return;
+                              }
+                              _register();
+                            },
                       icon: AnimatedAppIcon(
                         AppIcon.success,
                         state: _busy ? AppIconState.loading : AppIconState.idle,
@@ -386,7 +406,7 @@ class _PickupPodScreenState extends ConsumerState<PickupPodScreen> {
       await scanContinuous(
         context,
         title: 'Escanear producto',
-        helper: 'Apunta al QR de la etiqueta del producto.',
+        helper: 'Apuntá a la etiqueta del producto.',
         formats: kLabelScanFormats,
         onCode: _scanCode,
       );
@@ -426,6 +446,39 @@ class _PickupPodScreenState extends ConsumerState<PickupPodScreen> {
           ? 'Producto escaneado'
           : 'Producto escaneado (${_scanned.length}/$pending)',
     );
+  }
+
+  /// Respaldo cuando una etiqueta está dañada y no escanea: marca un producto
+  /// PENDIENTE del pedido como listo para entregar, con confirmación explícita.
+  /// No debilita el anti-fraude del escaneo porque el `unit_id` sale de los
+  /// productos del PROPIO pedido (no de un código leído), pero igual se pide
+  /// confirmación para que sea un acto consciente.
+  Future<void> _markByHand(String unitId) async {
+    if (_busy || _scanned.contains(unitId) || _delivered.contains(unitId)) {
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Marcar este producto a mano?'),
+        content: const Text(
+          'Usalo solo si la etiqueta está dañada y no se puede escanear. El '
+          'producto quedará listo para entregar junto con los demás.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Marcar a mano'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _scanned.add(unitId));
   }
 
   /// Snapshot del cliente para LIGAR la evidencia (firma/documento) a su

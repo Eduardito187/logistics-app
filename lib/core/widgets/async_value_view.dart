@@ -38,6 +38,17 @@ class AsyncValueView<T> extends StatelessWidget {
     }
     // Sin dato y sin estar cargando: ahí sí es un error real.
     final error = value.error;
+    // 403 de ALCANCE: el envío/pedido no es de la ciudad, tienda o asignación
+    // del usuario. Es un estado de negocio ESPERADO, no una falla de carga:
+    // se muestra el motivo del backend SIN botón "Reintentar" (reintentar no
+    // cambia el alcance). La navegación sigue intacta (es solo un EmptyState).
+    if (error is ApiException && error.isOutOfScope) {
+      return EmptyState(
+        icon: AppIcon.security,
+        title: 'Fuera de tu alcance',
+        message: error.message,
+      );
+    }
     final message = error is ApiException ? error.message : 'Ocurrió un error.';
     return EmptyState(
       icon: AppIcon.cloudOff,

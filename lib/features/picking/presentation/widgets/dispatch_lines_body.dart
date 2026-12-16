@@ -120,7 +120,9 @@ class DispatchLinesBody extends ConsumerWidget {
                         const SizedBox(width: 8),
                         const Flexible(
                           child: Text(
-                            'Emitir etiquetas del pedido',
+                            // "Crear" (no "Emitir", jerga): el preparador genera
+                            // las etiquetas; imprimirlas es el paso siguiente.
+                            'Crear etiquetas del pedido',
                             textAlign: TextAlign.center,
                           ),
                         ),
@@ -297,10 +299,13 @@ class _StatusPill extends StatelessWidget {
           icon: AppIcon.pending,
         );
       }
+      // Ámbar, no rojo: "Sin autorizar" en rojo parecía un error/culpa del
+      // preparador. No está mal el pedido: todavía falta un paso (lo explica el
+      // aviso de abajo), por eso es una espera, no una alarma.
       return const StatusPill(
-        'Sin autorizar',
-        tone: PillTone.danger,
-        icon: AppIcon.cancel,
+        'Aún no se puede',
+        tone: PillTone.warning,
+        icon: AppIcon.pending,
       );
     }
     return switch (line.labelStatus) {
@@ -314,7 +319,7 @@ class _StatusPill extends StatelessWidget {
         tone: PillTone.danger,
         icon: AppIcon.cancel,
       ),
-      _ => const StatusPill('Por etiquetar', icon: AppIcon.pending),
+      _ => const StatusPill('Pendiente', icon: AppIcon.pending),
     };
   }
 }
@@ -369,5 +374,6 @@ String dispatchBlockText(DispatchLine line) =>
         'Asigná un camión al pedido para poder etiquetarlo.',
       DispatchAuthorizationReasonCode.vehicleUnfit =>
         'El camión asignado no está apto para salir. Asigná otro camión.',
-      _ => line.authorizedReason ?? 'Sin autorizar para etiquetar.',
+      _ => line.authorizedReason ?? 'Todavía no se puede imprimir este '
+          'producto.',
     };

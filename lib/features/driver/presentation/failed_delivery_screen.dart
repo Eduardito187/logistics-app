@@ -85,7 +85,15 @@ class _FailedDeliveryScreenState extends ConsumerState<FailedDeliveryScreen> {
     final needsPhoto = selected?.requiresPhoto ?? false;
     final noteOk = !needsNote || _note.text.trim().isNotEmpty;
     final photoOk = !needsPhoto || _photo != null;
-    final ready = _unitId != null && selected != null && noteOk && photoOk;
+    // Qué falta, en lenguaje simple: se muestra y, al tocar el botón sin
+    // completar, se avisa — nunca un botón gris y mudo.
+    final missing = <String>[
+      if (_unitId == null) 'escaneá el producto',
+      if (selected == null) 'elegí un motivo',
+      if (!noteOk) selected!.noteFieldLabel.toLowerCase(),
+      if (!photoOk) 'la foto',
+    ];
+    final missingText = missing.isEmpty ? null : 'Falta: ${missing.join(', ')}.';
 
     return Scaffold(
       appBar: AppBar(title: const Text('Entrega fallida')),
@@ -177,10 +185,30 @@ class _FailedDeliveryScreenState extends ConsumerState<FailedDeliveryScreen> {
               ),
             ),
             const SizedBox(height: 24),
+            if (missingText != null) ...[
+              Text(
+                missingText,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppColors.warning,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-              // `ready` ya garantiza selected != null (promovido por el flujo).
-              onPressed: ready && !_busy ? () => _register(selected) : null,
+              // El botón NO se deshabilita por pasos faltantes (solo mientras
+              // registra): si falta algo, al tocarlo se avisa QUÉ falta.
+              onPressed: _busy
+                  ? null
+                  : () {
+                      if (missingText != null) {
+                        showInfoSnack(context, missingText);
+                        return;
+                      }
+                      _register(selected!);
+                    },
               icon: AnimatedAppIcon(
                 AppIcon.cancel,
                 state: _busy ? AppIconState.loading : AppIconState.idle,

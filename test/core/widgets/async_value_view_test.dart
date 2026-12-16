@@ -65,6 +65,33 @@ void main() {
     expect(find.text('Reintentar'), findsNothing);
   });
 
+  testWidgets('403 fuera de alcance: mensaje del backend y SIN Reintentar', (
+    tester,
+  ) async {
+    const error = ApiException(
+      status: 403,
+      title: 'Forbidden',
+      detail: 'El envío está fuera de tu alcance (ciudad).',
+      rawCode: 'out_of_scope_city',
+    );
+    // Aun con onRetry, el alcance NO ofrece reintentar (reintentar no cambia
+    // el alcance del usuario): es un estado de negocio esperado, no una falla.
+    await _pump(
+      tester,
+      const AsyncError<String>(error, StackTrace.empty),
+      onRetry: () {},
+    );
+
+    expect(find.byType(EmptyState), findsOneWidget);
+    expect(find.text('Fuera de tu alcance'), findsOneWidget);
+    expect(
+      find.text('El envío está fuera de tu alcance (ciudad).'),
+      findsOneWidget,
+    );
+    expect(find.text('No se pudo cargar'), findsNothing);
+    expect(find.text('Reintentar'), findsNothing);
+  });
+
   testWidgets('error con onRetry: muestra y dispara el botón', (tester) async {
     var retried = 0;
     await _pump(

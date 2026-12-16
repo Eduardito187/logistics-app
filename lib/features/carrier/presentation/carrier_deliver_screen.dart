@@ -73,7 +73,7 @@ class _CarrierDeliverScreenState extends ConsumerState<CarrierDeliverScreen> {
       await scanContinuous(
         context,
         title: 'Entregar productos',
-        helper: 'Apunta al QR de la etiqueta de cada producto',
+        helper: 'Apuntá a la etiqueta de cada producto',
         formats: kLabelScanFormats,
         onCode: (qr) async {
           final check = await verifyLabelQr(ref, qr);

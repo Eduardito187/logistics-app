@@ -306,7 +306,7 @@ class _ReceptionDetailScreenState extends ConsumerState<ReceptionDetailScreen> {
       await scanContinuous(
         context,
         title: 'Escanear producto',
-        helper: 'Apunta al QR de la etiqueta del producto.',
+        helper: 'Apuntá a la etiqueta del producto.',
         formats: kLabelScanFormats,
         onCode: (qr) => _receiveCode(qr, registered),
       );

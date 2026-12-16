@@ -51,7 +51,9 @@ class _AssignLaneDialogState extends ConsumerState<AssignLaneDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextField(
-              autofocus: true,
+              // Sin autofocus: el teclado tapaba la lista de vehículos al abrir.
+              // Se ve la flota primero; el teclado aparece al tocar el campo.
+              autofocus: false,
               textCapitalization: TextCapitalization.characters,
               onChanged: (v) => setState(() => _query = v),
               decoration: const InputDecoration(

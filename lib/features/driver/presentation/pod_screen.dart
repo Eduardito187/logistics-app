@@ -19,6 +19,7 @@ import '../../../core/offline/offline_queue.dart';
 import '../../../core/scanning/scanner_screen.dart';
 import '../../../core/offline/submit_feedback.dart';
 import '../../../core/sharing/share_service.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_snack.dart';
 import '../../../core/widgets/section_card.dart';
 import '../data/datasources/signature_file_store.dart';
@@ -91,6 +92,12 @@ class _PodScreenState extends ConsumerState<PodScreen> {
   final TextEditingController _codAmount = TextEditingController();
   static const String _codCurrency = 'BOB';
 
+  /// Las dos secciones OPCIONALES (documento del cliente y cobro) arrancan
+  /// plegadas tras un solo botón: la mayoría de las entregas no las usa y así el
+  /// chofer ve nada más los pasos obligatorios (producto, firma, foto). Se
+  /// despliegan al tocar "Agregar documento o cobro" o si ya tienen datos.
+  bool _showExtras = false;
+
   /// Métodos de pago admitidos por el backend (COD).
   static const List<({String code, String label})> _codMethods = [
     (code: 'cash', label: 'Efectivo'),
@@ -160,7 +167,16 @@ class _PodScreenState extends ConsumerState<PodScreen> {
         (_expectedCount == null || _unitIds.length >= _expectedCount!);
     // Con COD marcado, hace falta un monto válido para poder registrar.
     final codOk = !_codDue || _codAmountCents() != null;
-    final ready = canClose && _confirmation != null && _photo != null && codOk;
+    // Qué falta para poder registrar, en lenguaje simple. Se muestra como una
+    // línea clara arriba del botón y, si el chofer toca el botón sin terminar,
+    // como aviso: NUNCA un botón gris y mudo que no explica por qué no anda.
+    final missing = <String>[
+      if (!canClose) 'escaneá los productos',
+      if (_confirmation == null) 'la firma del cliente',
+      if (_photo == null) 'la foto de entrega',
+      if (!codOk) 'el monto cobrado',
+    ];
+    final missingText = missing.isEmpty ? null : 'Falta: ${missing.join(', ')}.';
     // Se deja de ESCANEAR solo cuando se CONOCE el total y ya se llegó. Si el
     // total es desconocido (el backend no lo expone), NUNCA se corta el escaneo:
     // así un pedido de N productos se puede seguir escaneando (bug: antes se
@@ -178,16 +194,49 @@ class _PodScreenState extends ConsumerState<PodScreen> {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-            child: SizedBox(
-              height: 56,
-              child: FilledButton.icon(
-                onPressed: ready && !_busy ? _register : null,
-                icon: AnimatedAppIcon(
-                  AppIcon.success,
-                  state: _busy ? AppIconState.loading : AppIconState.idle,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Qué falta, a la vista, antes de tocar el botón.
+                if (missingText != null) ...[
+                  Text(
+                    missingText,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppColors.warning,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                SizedBox(
+                  height: 56,
+                  // El botón NO se deshabilita por pasos faltantes (solo mientras
+                  // registra): si falta algo, al tocarlo se avisa QUÉ falta en vez
+                  // de quedar gris y mudo.
+                  child: FilledButton.icon(
+                    onPressed: _busy
+                        ? null
+                        : () {
+                            if (missingText != null) {
+                              showInfoSnack(
+                                context,
+                                missingText,
+                                bottomClearance: kBottomActionClearance,
+                              );
+                              return;
+                            }
+                            _register();
+                          },
+                    icon: AnimatedAppIcon(
+                      AppIcon.success,
+                      state: _busy ? AppIconState.loading : AppIconState.idle,
+                    ),
+                    label: const Text('Registrar entrega'),
+                  ),
                 ),
-                label: const Text('Registrar entrega'),
-              ),
+              ],
             ),
           ),
         ),
@@ -307,84 +356,95 @@ class _PodScreenState extends ConsumerState<PodScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            SectionCard(
-              title: '4. Documento del cliente (opcional)',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_document != null) ...[
-                    EvidencePhotoPreview(path: _document!.path),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        onPressed: _busy ? null : _shareDocument,
-                        icon: const AnimatedAppIcon(AppIcon.send, size: 18),
-                        label: const Text('Compartir documento'),
+            // Pasos OPCIONALES plegados: la entrega normal no los necesita, así
+            // el chofer ve solo lo obligatorio. Se abren al tocar o si ya hay
+            // datos (p. ej. al volver a entrar con un cobro ya marcado).
+            if (!_showExtras && _document == null && !_codDue)
+              OutlinedButton.icon(
+                onPressed: () => setState(() => _showExtras = true),
+                icon: const AnimatedAppIcon(AppIcon.add),
+                label: const Text('Agregar documento o cobro'),
+              )
+            else ...[
+              SectionCard(
+                title: 'Documento del cliente (opcional)',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_document != null) ...[
+                      EvidencePhotoPreview(path: _document!.path),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: _busy ? null : _shareDocument,
+                          icon: const AnimatedAppIcon(AppIcon.send, size: 18),
+                          label: const Text('Compartir documento'),
+                        ),
                       ),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: _busy ? null : _takeDocument,
-                    icon: const AnimatedAppIcon(AppIcon.capture),
-                    label: Text(
-                      _document == null
-                          ? 'Foto del documento'
-                          : 'Volver a tomar',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            SectionCard(
-              title: '5. Cobro contra entrega (opcional)',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Esta entrega cobra contra entrega'),
-                    value: _codDue,
-                    onChanged: _busy
-                        ? null
-                        : (value) => setState(() => _codDue = value),
-                  ),
-                  if (_codDue) ...[
-                    const SizedBox(height: 8),
-                    const Text('Método de cobro'),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final m in _codMethods)
-                          ChoiceChip(
-                            label: Text(m.label),
-                            selected: _codMethod == m.code,
-                            onSelected: _busy
-                                ? null
-                                : (_) => setState(() => _codMethod = m.code),
-                          ),
-                      ],
-                    ),
+                    ],
                     const SizedBox(height: 12),
-                    TextField(
-                      enabled: !_busy,
-                      controller: _codAmount,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : _takeDocument,
+                      icon: const AnimatedAppIcon(AppIcon.capture),
+                      label: Text(
+                        _document == null
+                            ? 'Foto del documento'
+                            : 'Volver a tomar',
                       ),
-                      decoration: const InputDecoration(
-                        labelText: 'Monto a cobrar ($_codCurrency)',
-                        hintText: 'Ej: 150.00',
-                      ),
-                      onChanged: (_) => setState(() {}),
                     ),
                   ],
-                ],
+                ),
               ),
-            ),
+              const SizedBox(height: 16),
+              SectionCard(
+                title: 'Cobro contra entrega (opcional)',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Esta entrega cobra contra entrega'),
+                      value: _codDue,
+                      onChanged: _busy
+                          ? null
+                          : (value) => setState(() => _codDue = value),
+                    ),
+                    if (_codDue) ...[
+                      const SizedBox(height: 8),
+                      const Text('Método de cobro'),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final m in _codMethods)
+                            ChoiceChip(
+                              label: Text(m.label),
+                              selected: _codMethod == m.code,
+                              onSelected: _busy
+                                  ? null
+                                  : (_) => setState(() => _codMethod = m.code),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        enabled: !_busy,
+                        controller: _codAmount,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(
+                          labelText: 'Monto a cobrar ($_codCurrency)',
+                          hintText: 'Ej: 150.00',
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
             // El botón "Registrar entrega" va fijo al pie (bottomNavigationBar),
             // no acá: así no hay que scrollear hasta el final para verlo.
           ],
@@ -397,7 +457,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
     final qr = await scanCode(
       context,
       title: 'Escanear producto',
-      helper: 'Apunta al QR del producto',
+      helper: 'Apuntá a la etiqueta del producto',
       formats: kLabelScanFormats,
     );
     if (qr == null || !mounted) return;
@@ -422,7 +482,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
     if (unitId == null) {
       showInfoSnack(
         context,
-        'Etiqueta no válida',
+        'No pude leer el código. Acercá más el teléfono e intentá otra vez.',
         bottomClearance: kBottomActionClearance,
       );
       return;
@@ -776,11 +836,17 @@ class _ScannedUnitTile extends StatelessWidget {
             child: Text(unitId, overflow: TextOverflow.ellipsis, maxLines: 1),
           ),
           if (onRemove != null)
-            IconButton(
-              tooltip: 'Quitar',
-              visualDensity: VisualDensity.compact,
+            // Botón con TEXTO (no solo un ícono chico): se descubre y tiene un
+            // área de toque amplia (≥48 dp de alto) para dedos con guantes.
+            TextButton.icon(
               onPressed: onRemove,
-              icon: const AnimatedAppIcon(AppIcon.close, size: 18),
+              icon: const AnimatedAppIcon(AppIcon.close, size: 20),
+              label: const Text('Quitar'),
+              style: TextButton.styleFrom(
+                foregroundColor: scheme.error,
+                minimumSize: const Size(0, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+              ),
             ),
         ],
       ),

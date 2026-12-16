@@ -254,64 +254,96 @@ class _CenterButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Semantics(
       button: true,
       selected: selected,
       label: label,
-      child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: selected
-              ? AppColors.brand.withValues(alpha: 0.18)
-              : Colors.transparent,
-        ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppColors.brand, AppColors.brandDark],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: selected
+                  ? AppColors.brand.withValues(alpha: 0.18)
+                  : Colors.transparent,
             ),
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.brand.withValues(alpha: 0.40),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [AppColors.brand, AppColors.brandDark],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.brand.withValues(alpha: 0.40),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            shape: const CircleBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              customBorder: const CircleBorder(),
-              child: SizedBox(
-                width: 56,
-                height: 56,
-                // Acción estrella del rol: respira en reposo (invita al toque)
-                // y ejecuta su metáfora al seleccionarse.
-                child: Center(
-                  child: AnimatedAppIcon(
-                    icon,
-                    state: selected ? AppIconState.active : AppIconState.idle,
-                    size: 28,
-                    color: Colors.white,
-                    // Sobre el rojo del botón, el resalte al tocar es ÁMBAR (no
-                    // Noche/negro: en tema oscuro el negro hacía desaparecer el
-                    // ícono a mitad de la animación).
-                    highlightColor: AppColors.accent,
-                    ambient: true,
-                    excludeFromSemantics: true,
+              child: Material(
+                type: MaterialType.transparency,
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: onTap,
+                  customBorder: const CircleBorder(),
+                  child: SizedBox(
+                    width: 56,
+                    height: 56,
+                    // Acción estrella del rol: respira en reposo (invita al
+                    // toque) y ejecuta su metáfora al seleccionarse.
+                    child: Center(
+                      child: AnimatedAppIcon(
+                        icon,
+                        state:
+                            selected ? AppIconState.active : AppIconState.idle,
+                        size: 28,
+                        color: Colors.white,
+                        // Sobre el rojo del botón, el resalte al tocar es ÁMBAR
+                        // (no Noche/negro: en tema oscuro el negro hacía
+                        // desaparecer el ícono a mitad de la animación).
+                        highlightColor: AppColors.accent,
+                        ambient: true,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
+          const SizedBox(height: 2),
+          // Etiqueta bajo el botón: la gente no-técnica necesita saber qué hace
+          // la acción estrella (antes era un círculo rojo sin palabra). Se toca
+          // también desde el texto.
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            // Ancho acotado al del botón: una etiqueta larga ("Entrega en
+            // curso") se encoge con FittedBox en vez de pisar las pestañas
+            // vecinas (Tareas / Avisos).
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 88),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: AppColors.brand,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
