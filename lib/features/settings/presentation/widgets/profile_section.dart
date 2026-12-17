@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/api/models/app_me_response.dart';
+import '../../../../core/auth/session.dart';
 import '../../../../core/icons/icons.dart';
 import '../../../../core/widgets/async_value_view.dart';
 import '../../../../core/widgets/section_card.dart';
@@ -18,7 +19,27 @@ class ProfileSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(appMeProvider);
+    final session = ref.watch(sessionProvider);
     final theme = Theme.of(context);
+
+    // Fila atenuada con ícono + texto (dispositivo, tienda, ciudad).
+    Widget infoRow(AppIcon icon, String text) => Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          AnimatedAppIcon(icon, size: 16, color: theme.colorScheme.outline),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.outline,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
 
     return SectionCard(
       title: 'Perfil',
@@ -62,27 +83,18 @@ class ProfileSection extends ConsumerWidget {
                   ],
                 ),
               ],
-              if (device != null) ...[
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    AnimatedAppIcon(
-                      AppIcon.phone,
-                      size: 16,
-                      color: theme.colorScheme.outline,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Dispositivo: ${device.name ?? device.platform ?? device.uuid}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.outline,
-                        ),
-                      ),
-                    ),
-                  ],
+              if (session?.storeNode != null)
+                infoRow(
+                  AppIcon.pickupStore,
+                  'Tienda: ${session!.storeNode!.name}',
                 ),
-              ],
+              if (session?.cityName != null)
+                infoRow(AppIcon.place, 'Ciudad: ${session!.cityName}'),
+              if (device != null)
+                infoRow(
+                  AppIcon.phone,
+                  'Dispositivo: ${device.name ?? device.platform ?? device.uuid}',
+                ),
               // Ingreso con huella / rostro (solo si el teléfono lo tiene).
               const SizedBox(height: 4),
               BiometricLoginTile(email: me.user.email, name: me.user.name),

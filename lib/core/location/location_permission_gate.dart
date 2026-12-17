@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
 
+import '../widgets/brand_loader.dart';
 import 'location_gate_status.dart';
 import 'location_required_view.dart';
 import 'location_service.dart';
@@ -105,9 +106,7 @@ class _LocationPermissionGateState extends ConsumerState<LocationPermissionGate>
   Widget build(BuildContext context) {
     return switch (_status) {
       LocationGateStatus.granted => widget.child,
-      LocationGateStatus.checking => const Center(
-        child: CircularProgressIndicator(),
-      ),
+      LocationGateStatus.checking => const Center(child: BrandLoader()),
       LocationGateStatus.denied => LocationRequiredView(
         onRetry: _check,
         onOpenSettings: () => ph.openAppSettings(),

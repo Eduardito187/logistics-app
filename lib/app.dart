@@ -16,6 +16,7 @@ import 'core/push/push_controller.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/high_contrast.dart';
+import 'core/theme/theme_preference.dart';
 import 'core/version/update_required_screen.dart';
 
 class LogisticsApp extends ConsumerWidget {
@@ -101,6 +102,9 @@ class LogisticsApp extends ConsumerWidget {
     // Alto contraste (sol fuerte), elegido en Ajustes. Fuerza tema claro: con
     // ThemeMode.system un teléfono en modo oscuro lo ignoraría.
     final highContrast = ref.watch(highContrastProvider);
+    // Modo de tema elegido en Ajustes (claro/oscuro/sistema). El alto contraste
+    // manda por encima: si está activo, siempre claro.
+    final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp.router(
       title: 'DisTrack',
@@ -116,7 +120,7 @@ class LogisticsApp extends ConsumerWidget {
       scaffoldMessengerKey: messengerKey,
       theme: highContrast ? AppTheme.highContrast() : AppTheme.light(),
       darkTheme: highContrast ? AppTheme.highContrast() : AppTheme.dark(),
-      themeMode: highContrast ? ThemeMode.light : ThemeMode.system,
+      themeMode: highContrast ? ThemeMode.light : themeMode,
       // Cambiar de tema (alto contraste) es instantáneo: la animación de 200 ms
       // interpolaba el tema completo reconstruyendo la app en cada cuadro.
       themeAnimationDuration: Duration.zero,
