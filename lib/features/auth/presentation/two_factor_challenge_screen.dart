@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/app_snack.dart';
+import '../../../core/widgets/primary_action_footer.dart';
 import '../domain/entities/two_factor_challenge.dart';
 import 'controllers/biometric_offer_controller.dart';
 import 'controllers/two_factor_challenge_controller.dart';
@@ -174,26 +175,6 @@ class _TwoFactorChallengeScreenState
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                const SizedBox(height: 24),
-                if (_expired)
-                  FilledButton(
-                    onPressed: _goToLogin,
-                    child: const Text('Volver al login'),
-                  )
-                else
-                  FilledButton(
-                    onPressed: canVerify ? _onVerifyPressed : null,
-                    child: isLoading
-                        ? const SizedBox(
-                            height: 24,
-                            width: 24,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Text('Verificar'),
-                  ),
                 const SizedBox(height: 12),
                 TextButton(
                   onPressed: isLoading
@@ -213,6 +194,20 @@ class _TwoFactorChallengeScreenState
           ),
         ),
       ),
+      // Botón principal fijo al pie, con el spinner de marca al verificar. Al
+      // vencer el código, el mismo botón pasa a "Volver al login".
+      bottomNavigationBar: _expired
+          ? PrimaryActionFooter(
+              label: 'Volver al login',
+              showIcon: false,
+              onPressed: _goToLogin,
+            )
+          : PrimaryActionFooter(
+              label: 'Verificar',
+              showIcon: false,
+              busy: isLoading,
+              onPressed: _onVerifyPressed,
+            ),
     );
   }
 }

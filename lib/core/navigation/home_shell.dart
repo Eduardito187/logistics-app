@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../push/local_alerts.dart';
 import '../realtime/realtime_hub.dart';
+import '../../features/notifications/data/datasources/inbox_remote_data_source.dart';
 import '../../features/notifications/presentation/controllers/inbox_alerts.dart';
 import '../../features/carrier/presentation/carrier_pickup_screen.dart';
 import '../../features/crew/presentation/crew_shipments_screen.dart';
@@ -78,6 +79,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     }
     final index = ref.watch(homeTabProvider);
     final tasks = ref.watch(featureTasksProvider);
+    // Avisos sin leer, para el punto rojo de la pestaña "Avisos". Degradación
+    // segura: sin dato (cargando/error) = 0 = sin badge. Se refresca al marcar
+    // leídos (se invalida el provider) y al entrar a la bandeja.
+    final unread = ref.watch(inboxUnreadCountProvider).value ?? 0;
     // Etiqueta/ícono de la pestaña central: la acción estrella del rol (con el
     // mismo gating por permiso).
     final center = centerActionFor(
@@ -117,6 +122,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         onTap: (i) => ref.read(homeTabProvider.notifier).set(i),
         centerLabel: center?.label ?? 'Acción',
         centerIcon: center?.appIcon ?? AppIcon.bolt,
+        alertsBadgeCount: unread,
       ),
     );
   }

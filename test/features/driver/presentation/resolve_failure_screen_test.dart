@@ -36,7 +36,7 @@ void main() {
     expect(find.text('Inicio'), findsOneWidget);
   });
 
-  testWidgets('reprogramar exige fecha: el botón queda deshabilitado', (
+  testWidgets('reprogramar exige fecha: el botón avisa qué falta (no inerte)', (
     tester,
   ) async {
     final queue = FakeOfflineQueue(SubmitOutcome.sent);
@@ -51,13 +51,19 @@ void main() {
     await tester.tap(find.text('Reprogramar'));
     await tester.pumpAndSettle();
 
-    // Aparece el selector de fecha y, sin elegirla, no se puede registrar.
+    // Aparece el selector de fecha y el aviso en ámbar de que falta elegirla.
     expect(find.text('Elegir fecha'), findsOneWidget);
-    // FilledButton.icon es subclase privada en 3.32 → findButtonWithText.
+    expect(find.textContaining('Falta:'), findsWidgets);
+    // El botón NO queda gris y mudo: es tocable (FilledButton.icon es subclase
+    // privada en 3.32 → findButtonWithText).
     final button = tester.widget<FilledButton>(
       findButtonWithText<FilledButton>('Registrar resolución'),
     );
-    expect(button.onPressed, isNull);
+    expect(button.onPressed, isNotNull);
+
+    // Al tocarlo sin fecha, avisa qué falta y NO encola nada.
+    await tester.tap(find.text('Registrar resolución'));
+    await tester.pumpAndSettle();
     expect(queue.submissions, isEmpty);
   });
 }

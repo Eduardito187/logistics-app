@@ -253,7 +253,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Fuera de ruta'), findsOneWidget);
+    expect(find.text('Reacomodando ruta…'), findsOneWidget);
   });
 
   testWidgets('sin fuera de ruta del backend ni local, no sale el cartel', (
@@ -267,7 +267,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Fuera de ruta'), findsNothing);
+    expect(find.text('Reacomodando ruta…'), findsNothing);
   });
 
   testWidgets('"No se pudo" abre la entrega fallida', (tester) async {
@@ -328,17 +328,24 @@ void main() {
     await tester.tap(find.text('Ayuda'));
     await tester.pumpAndSettle();
 
+    // Menú SIMPLIFICADO (pedido del dueño: pocas opciones). Están las de
+    // ayuda para llegar al cliente, los flujos reales (saltar, transportista) y
+    // el reporte de inconvenientes. NO se repite "No se pudo entregar" (está en
+    // el botón del pie), ni "Escanear productos" (la entrega ya escanea), ni
+    // "Ver la ruta completa" (se llega desde el inicio).
     expect(find.text('Ayuda con esta entrega'), findsOneWidget);
     expect(find.text('Llamar al cliente'), findsOneWidget);
     expect(find.text('Abrir en la app de mapas'), findsOneWidget);
+    expect(find.text('Saltar parada'), findsOneWidget);
+    expect(find.text('Entregar al transportista'), findsOneWidget);
     expect(find.text('Reportar un inconveniente'), findsOneWidget);
-    expect(find.text('No se pudo entregar'), findsOneWidget);
+    expect(find.text('Otro inconveniente'), findsOneWidget);
     expect(find.text('Problema con el vehículo'), findsOneWidget);
     expect(find.textContaining('chat'), findsNothing);
-
-    await tester.tap(find.text('No se pudo entregar'));
-    await tester.pumpAndSettle();
-    expect(find.byType(FailedDeliveryScreen), findsOneWidget);
+    // Lo quitado para simplificar ya no aparece en "Ayuda".
+    expect(find.text('No se pudo entregar'), findsNothing);
+    expect(find.text('Escanear productos'), findsNothing);
+    expect(find.text('Ver la ruta completa'), findsNothing);
   });
 
   testWidgets('sin paradas pendientes: ruta completada', (tester) async {
@@ -488,7 +495,7 @@ void main() {
 
       // ~1,06 km + ~1,11 km por calles a 5 m/s ≈ 7 min.
       expect(find.text('Faltan 2,2 km · 7 min'), findsOneWidget);
-      expect(find.text('Fuera de ruta'), findsNothing);
+      expect(find.text('Reacomodando ruta…'), findsNothing);
     });
 
     testWidgets('sin trazo usa la línea recta corregida', (tester) async {
@@ -514,7 +521,7 @@ void main() {
         );
 
         expect(find.textContaining('Faltan'), findsNothing);
-        expect(find.text('Fuera de ruta'), findsNothing);
+        expect(find.text('Reacomodando ruta…'), findsNothing);
         expect(find.byTooltip('Seguir camión'), findsNothing);
         final controller = MapController.maybeOf(
           tester.element(find.byType(MarkerLayer).first),
@@ -541,7 +548,7 @@ void main() {
       expect(controller.camera.zoom, closeTo(before - 1, 1e-6));
     });
 
-    testWidgets('a más de 150 m del trazo avisa "Fuera de ruta"', (
+    testWidgets('a más de 150 m del trazo avisa "Reacomodando ruta…"', (
       tester,
     ) async {
       await _pump(
@@ -552,7 +559,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Fuera de ruta'), findsOneWidget);
+      expect(find.text('Reacomodando ruta…'), findsOneWidget);
       expect(find.textContaining('Faltan'), findsOneWidget);
     });
 

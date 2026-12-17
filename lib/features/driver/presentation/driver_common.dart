@@ -18,7 +18,7 @@ import '../../../core/widgets/app_snack.dart';
 Future<String?> scanVerifiedUnit(
   BuildContext context,
   WidgetRef ref, {
-  String helper = 'Apunta al QR del producto',
+  String helper = 'Apuntá a la etiqueta del producto',
   double? bottomClearance,
 }) async {
   final qr = await scanCode(
@@ -31,10 +31,10 @@ Future<String?> scanVerifiedUnit(
 
   final unitId = await verifyUnitLabel(ref, qr);
   if (unitId == null && context.mounted) {
-    // Avisa que la etiqueta no sirve (sin producto).
+    // Avisa que no se pudo leer la etiqueta, en lenguaje accionable.
     showInfoSnack(
       context,
-      'Etiqueta no válida',
+      'No pude leer el código. Acercá más el teléfono e intentá otra vez.',
       bottomClearance: bottomClearance,
     );
   }

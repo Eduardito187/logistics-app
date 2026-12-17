@@ -81,7 +81,7 @@ Future<_FakeLabelPrinter> _pump(
   WidgetTester tester, {
   PrinterException? printError,
   PrintOutcome outcome = const PrintOutcome.sent(),
-  UserRole role = UserRole.picker,
+  UserRole role = UserRole.driver,
   PrinterConfig? selected = _active,
 }) async {
   final printer = _FakeLabelPrinter(printError: printError, outcome: outcome);

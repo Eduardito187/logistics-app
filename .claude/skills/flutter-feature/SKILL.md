@@ -139,6 +139,22 @@ chofer, preparador, tienda, transportista, supervisor, admin.
     va solo (sin la palabra "SKU"), foto del producto en los detalles.
   - Hojas (modales) del alto de su contenido; el camión en mapas es el visto desde arriba del chofer.
   - Mientras algo carga se muestra carga, **nunca el estado vacío** ("Sin notificaciones" parpadeando).
+- **Pensado para gente que NO entiende de apps** (rediseño dic 2026; detalle en memoria
+  `pain-points-consolidado-dic16` + `owner-ui-design-preferences`). En toda pantalla nueva o tocada:
+  - **Botón nunca gris y mudo:** el botón de cierre va SIEMPRE tocable (solo lo apaga `_busy`); si falta un
+    paso, al tocarlo un `showInfoSnack` dice QUÉ falta y una línea ÁMBAR ("Falta: …") lo anticipa arriba del
+    botón. Nada de `onPressed: ready ? _x : null` en los botones de cierre.
+  - **Copys que no alarman:** estados del sistema ≠ error del operario. Rojo/`danger` solo para algo roto;
+    una espera/paso que falta = ámbar/`warning` ("Aún no se puede", "Reacomodando ruta…", no "Sin autorizar"
+    rojo ni "Fuera de ruta"). Escaneo fallido: "No pude leer el código. Acercá más el teléfono e intentá otra
+    vez." Helper del escáner: "Apuntá a la etiqueta del producto" (voseo, sin "QR": también lee Code128).
+  - **Buscar al tipear** (debounce ~400 ms) + "x" para limpiar, no una flecha para disparar.
+  - **Pasos opcionales plegados** tras un botón ("Agregar …"); se abren si ya tienen datos.
+  - **Confirmar lo irreversible** (cerrar sesión, "marcar a mano" una etiqueta dañada). El "marcar a mano"
+    es el respaldo cuando algo no escanea: con confirmación y SIN debilitar la validación (el id sale del
+    propio pedido, no de un código leído).
+  - **Ícono siempre con texto** en acciones de contenido (excepto linterna/cámara y acciones de AppBar donde
+    el texto trunca el título). La pestaña central (acción estrella) lleva texto bajo el círculo.
 
 ## Base común (usar, no reinventar)
 
@@ -404,6 +420,9 @@ en uso (ver regla 0b).
 | Overflow solo en teléfono chico / lista no construye el ítem | ListView perezoso en 800x600 o letra 1.3x | `tall: true` / `testOnScreens` y arreglar con `Expanded`/`Wrap`/ellipsis |
 | `pumpAndSettle timed out` | Spinner infinito | `pump()` + `pump(Duration)` |
 | "Tried to override a provider twice" | El arnés (`gateBase`) ya hace override | Override de un provider más específico (p. ej. `deliveryDriverFixProvider`) |
+| Widget test falla/avisa "A Timer is still pending" tras una búsqueda con debounce | `onChanged` armó un `Timer` (debounce) que `pumpAndSettle` no dispara; queda vivo al terminar el test | Cancelar el `Timer` del debounce en la búsqueda EXPLÍCITA (`onSubmitted`/escaneo) al principio del método de búsqueda, y en `dispose`. Ver `order_lookup_screen.dart` (`_debounce?.cancel()` en `_searchFor`) |
+| Cambiás un texto de UI y un test de widget rompe con `find.text('…') findsNothing/One` | Los tests buscan por el string exacto (`find.text`, `findButtonWithText`) | ANTES de cambiar un copy, `Grep` el string viejo en `test/` y actualizá las aserciones en el mismo turno (pasó con "Fuera de ruta"→"Reacomodando ruta…", "Emitir"→"Crear etiquetas", títulos de secciones del POD) |
+| No hay ícono para una acción (`AppIcon.edit` no existe) | El catálogo `AppIcon` es acotado (generado) | Buscar uno cercano en `lib/core/icons/generated/app_icon.g.dart` (p. ej. `keyboard` para "a mano", `signature` para firmar) o agregar uno con el skill **animated-app-icons**. Nunca `Icon(Icons.x)` |
 | Zoom infinito / NaN en el mapa | `CameraFit.coordinates` con puntos iguales | `maxZoom: 18` |
 | `workmanager_apple` no compila (`foregroundServiceConfig`) | platform_interface 0.9.4 vs apple 0.9.4 | `dependency_overrides`: platform_interface 0.9.3, android 0.9.2 (ya en pubspec) |
 | Release no llega a `http://10.0.2.2` | `networkSecurityConfig` bloquea cleartext en release | Probar release con staging/production |

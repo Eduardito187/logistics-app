@@ -253,7 +253,7 @@ class _CounterPickupScreenState extends ConsumerState<CounterPickupScreen> {
     final code = await scanCode(
       context,
       title: 'Escanear etiqueta',
-      helper: 'Apunta a la etiqueta del producto.',
+      helper: 'Apuntá a la etiqueta del producto.',
       formats: kLabelScanFormats,
     );
     if (code == null || !mounted) return;

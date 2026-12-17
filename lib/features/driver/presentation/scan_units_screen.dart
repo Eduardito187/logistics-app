@@ -153,7 +153,7 @@ class _ScanUnitsScreenState extends ConsumerState<ScanUnitsScreen> {
       await scanContinuous(
         context,
         title: _isLoad ? 'Cargar productos' : 'Descargar productos',
-        helper: 'Apunta al QR de cada producto',
+        helper: 'Apuntá a la etiqueta de cada producto',
         formats: kLabelScanFormats,
         onCode: _onCode,
       );

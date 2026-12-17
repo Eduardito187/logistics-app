@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Release: solo HTTPS. El tráfico en claro (http://) queda bloqueado para todo
-     host. Debug/profile pisan este archivo (src/debug, src/profile) para permitir
-     http://10.0.2.2 y localhost del backend local. -->
+<!-- Release: HTTPS por defecto para TODO host. Única excepción en claro: la IP
+     del backend de STAGING en OCI (http://137.131.245.152:8110), porque el APK
+     de staging se compila en modo release (`make apk ENV=staging`) y staging no
+     tiene TLS. Producción (https://logistics.dismac.com.bo) sigue exigiendo
+     HTTPS: whitelistear una IP interna no abre el dominio de producción al
+     tráfico en claro. Debug/profile pisan este archivo (src/debug, src/profile)
+     y además permiten localhost/10.0.2.2 del backend local. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>
     </base-config>
+    <!-- Solo esta IP de staging admite http:// en release. -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">137.131.245.152</domain>
+    </domain-config>
 </network-security-config>

@@ -159,14 +159,19 @@ void main() {
       await tapScanProducts(tester);
 
       final register = findButtonWithText<FilledButton>('Registrar entrega');
-      expect(tester.widget<FilledButton>(register).onPressed, isNull);
+      // Botón SIEMPRE tocable (no gris muerto): avisa qué falta en vez de no
+      // responder, y no registra nada todavía.
+      expect(tester.widget<FilledButton>(register).onPressed, isNotNull);
       expect(
         find.text('Falta la firma del cliente y la foto de entrega.'),
         findsOneWidget,
       );
+      await tester.tap(register);
+      await tester.pump();
+      expect(h.pods, isEmpty);
 
       await tapSign(tester);
-      expect(tester.widget<FilledButton>(register).onPressed, isNull);
+      expect(tester.widget<FilledButton>(register).onPressed, isNotNull);
       expect(find.text('Falta la foto de entrega.'), findsOneWidget);
 
       await tapTakePhoto(tester);
@@ -360,6 +365,55 @@ void main() {
       expect(find.text('Registrado.'), findsOneWidget);
       expect(find.textContaining('No se pudo'), findsNothing);
       expect(find.textContaining('Reintentar'), findsNothing);
+    });
+  });
+
+  // Respaldo para etiquetas dañadas que no escanean: "Marcar a mano" en las
+  // filas pendientes, con confirmación. El producto queda listo para entregar
+  // igual que si se hubiera escaneado.
+  group('marcar a mano (etiqueta dañada)', () {
+    testWidgets('con confirmación deja el producto listo y registra el POD', (
+      tester,
+    ) async {
+      final h = await pumpPickupPod(
+        tester,
+        shipment: _shipment,
+        uploadedPath: 'evidence/pod/abc.jpg',
+      );
+
+      // Cada producto pendiente ofrece "Marcar a mano".
+      expect(findButtonWithText<TextButton>('Marcar a mano'), findsNWidgets(2));
+
+      // Marca ambos a mano, confirmando el diálogo cada vez.
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(findButtonWithText<TextButton>('Marcar a mano').first);
+        await tester.pumpAndSettle();
+        await tester.tap(findButtonWithText<FilledButton>('Marcar a mano'));
+        await tester.pumpAndSettle();
+      }
+
+      expect(find.text('Escaneado'), findsNWidgets(2));
+      // Todavía no entregó nada: marcar no es registrar.
+      expect(h.pods, isEmpty);
+
+      await tapSign(tester);
+      await tapTakePhoto(tester);
+      await tapRegister(tester);
+
+      expect(h.podUnitIds, ['unit-1', 'unit-2']);
+    });
+
+    testWidgets('cancelar el diálogo no marca nada', (tester) async {
+      final h = await pumpPickupPod(tester, shipment: _shipment);
+
+      await tester.tap(findButtonWithText<TextButton>('Marcar a mano').first);
+      await tester.pumpAndSettle();
+      await tester.tap(findButtonWithText<TextButton>('Cancelar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Escaneado'), findsNothing);
+      expect(find.text('Entregados 0 de 2 producto(s).'), findsOneWidget);
+      expect(h.pods, isEmpty);
     });
   });
 }

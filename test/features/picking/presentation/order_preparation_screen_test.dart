@@ -90,7 +90,7 @@ void main() {
     expect(find.text('Lavadora 9 kg'), findsOneWidget);
     expect(find.textContaining('SKU-A'), findsOneWidget);
     expect(
-      findButtonWithText<FilledButton>('Emitir etiquetas del pedido'),
+      findButtonWithText<FilledButton>('Crear etiquetas del pedido'),
       findsOneWidget,
     );
   });
@@ -265,7 +265,7 @@ void main() {
     await _pump(tester, repo: repo);
 
     await tester.tap(
-      findButtonWithText<FilledButton>('Emitir etiquetas del pedido'),
+      findButtonWithText<FilledButton>('Crear etiquetas del pedido'),
     );
     await tester.pumpAndSettle();
 
@@ -275,7 +275,7 @@ void main() {
     expect(repo.emitOrderCalls, 1);
     expect(repo.lastEmitOrderNumber, 'EXT-1');
     expect(repo.emitCalls, 0); // nunca el emit explícito (legado)
-    expect(find.text('Etiquetas emitidas: 2.'), findsOneWidget);
+    expect(find.text('Etiquetas listas: 2.'), findsOneWidget);
   });
 
   testWidgets('emitir por orden con 409 avisa que ya hay etiquetas', (
@@ -290,7 +290,7 @@ void main() {
     await _pump(tester, repo: repo);
 
     await tester.tap(
-      findButtonWithText<FilledButton>('Emitir etiquetas del pedido'),
+      findButtonWithText<FilledButton>('Crear etiquetas del pedido'),
     );
     await tester.pumpAndSettle();
 
@@ -312,7 +312,7 @@ void main() {
     await _pump(tester, repo: repo);
 
     await tester.tap(
-      findButtonWithText<FilledButton>('Emitir etiquetas del pedido'),
+      findButtonWithText<FilledButton>('Crear etiquetas del pedido'),
     );
     await tester.pumpAndSettle();
 
@@ -392,12 +392,13 @@ void main() {
     await tester.tap(find.text('Marcar como preparadas'));
     await tester.pumpAndSettle();
 
-    // Acción limitada: avisa y NO marca nada.
+    // Acción limitada: avisa (el aviso puede verse sobre el asistente de
+    // asignación, que se abre a pantalla completa) y NO marca nada.
     expect(
       find.text('Asigná el vehículo antes de marcar como preparadas.'),
-      findsOneWidget,
+      findsWidgets,
     );
-    expect(find.text('0/2'), findsOneWidget);
+    expect(find.text('0/2'), findsWidgets);
   });
 
   testWidgets('con vehículo asignado, el botón marca TODAS como preparadas', (

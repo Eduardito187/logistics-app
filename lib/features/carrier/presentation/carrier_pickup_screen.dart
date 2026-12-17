@@ -59,7 +59,7 @@ class _CarrierPickupScreenState extends ConsumerState<CarrierPickupScreen> {
       await scanContinuous(
         context,
         title: 'Recoger carga',
-        helper: 'Apunta al QR de la etiqueta de cada producto',
+        helper: 'Apuntá a la etiqueta de cada producto',
         formats: kLabelScanFormats,
         onCode: (qr) async {
           final feedback = await _pickupCode(qr);

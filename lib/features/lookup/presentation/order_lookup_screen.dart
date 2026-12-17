@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -54,6 +56,10 @@ class _OrderLookupScreenState extends ConsumerState<OrderLookupScreen> {
   /// Última búsqueda hecha (para repetirla cuando el pedido cambia).
   String? _lastQuery;
 
+  /// Busca solo al parar de escribir (no en cada tecla): evita una llamada por
+  /// letra y hace que el usuario no tenga que buscar un botón para disparar.
+  Timer? _debounce;
+
   /// Un pedido de los que se ven cambió de estado: se repite la búsqueda sin
   /// spinner, y el resultado se actualiza en su lugar.
   Future<void> _onTracking(RealtimeEvent event) async {
@@ -88,12 +94,41 @@ class _OrderLookupScreenState extends ConsumerState<OrderLookupScreen> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _search.dispose();
     _focus.dispose();
     super.dispose();
   }
 
+  /// Cada tecla reinicia el temporizador; busca cuando el usuario para. Con el
+  /// campo vacío no busca y limpia los resultados anteriores.
+  void _onQueryChanged(String raw) {
+    _debounce?.cancel();
+    // Rebuild para mostrar/ocultar la "x" de limpiar.
+    setState(() {});
+    final query = raw.trim();
+    if (query.isEmpty) return;
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      if (mounted) _searchFor(query);
+    });
+  }
+
+  /// Limpia el campo y los resultados y vuelve el foco al buscador.
+  void _clearSearch() {
+    _debounce?.cancel();
+    _search.clear();
+    setState(() {
+      _results = null;
+      _error = null;
+      _label = null;
+      _lastQuery = null;
+    });
+    _focus.requestFocus();
+  }
+
   Future<void> _searchFor(String raw, {PickupLabelInfo? label}) async {
+    // Una búsqueda explícita (Enter, escaneo) gana al temporizador pendiente.
+    _debounce?.cancel();
     final query = raw.trim();
     if (query.isEmpty) return;
     final generation = ++_generation;
@@ -126,7 +161,7 @@ class _OrderLookupScreenState extends ConsumerState<OrderLookupScreen> {
     final code = await scanCode(
       context,
       title: 'Escanear etiqueta',
-      helper: 'Apunta a la etiqueta del producto.',
+      helper: 'Apuntá a la etiqueta del producto.',
       formats: kLabelScanFormats,
     );
     if (code == null || !mounted) return;
@@ -175,6 +210,7 @@ class _OrderLookupScreenState extends ConsumerState<OrderLookupScreen> {
                         focusNode: _focus,
                         textInputAction: TextInputAction.search,
                         autocorrect: false,
+                        onChanged: _onQueryChanged,
                         onSubmitted: _searchFor,
                         decoration: InputDecoration(
                           prefixIconConstraints: FieldIcon.prefixConstraints,
@@ -182,16 +218,26 @@ class _OrderLookupScreenState extends ConsumerState<OrderLookupScreen> {
                             icon: AppIcon.search,
                             focusNode: _focus,
                           ),
-                          labelText: 'Código del pedido',
-                          hintText: 'Código, cliente o documento',
-                          suffixIcon: IconButton(
-                            tooltip: 'Buscar',
-                            icon: const AnimatedAppIcon(
-                              AppIcon.arrowForward,
-                              size: 20,
-                            ),
-                            onPressed: () => _searchFor(_search.text),
-                          ),
+                          labelText: 'Buscar pedido',
+                          hintText: 'Código, nombre o documento',
+                          // El campo acepta más que el código: se dice en claro
+                          // para que nadie piense que solo sirve el número.
+                          helperText:
+                              'Podés buscar por código, nombre o '
+                              'documento del cliente.',
+                          helperMaxLines: 2,
+                          // "x" para limpiar, solo cuando hay algo escrito; antes
+                          // era una flecha "Buscar" que obligaba a tocarla.
+                          suffixIcon: _search.text.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: 'Limpiar',
+                                  icon: const AnimatedAppIcon(
+                                    AppIcon.close,
+                                    size: 20,
+                                  ),
+                                  onPressed: _clearSearch,
+                                ),
                         ),
                       ),
                     ),
@@ -372,7 +418,7 @@ class OrderStatusCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text('Productos', style: muted),
           for (final line in order.lines)
-            Text('${line.quantity} × ${line.productName} · ${line.sku}'),
+            Text('${line.quantity} × ${line.productName}'),
           // El pedido se puede VER pero no operar desde este usuario (otra
           // ciudad, otra tienda, otra ruta).
           if (!order.canProcess) ...[

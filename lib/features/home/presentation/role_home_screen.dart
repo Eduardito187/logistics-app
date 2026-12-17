@@ -97,10 +97,36 @@ class _RoleHomeScreenState extends ConsumerState<RoleHomeScreen> {
               IconButton(
                 tooltip: 'Cerrar sesión',
                 icon: const AnimatedAppIcon(AppIcon.logout),
-                onPressed: () {
+                onPressed: () async {
+                  // Confirmar antes de salir: con sesión persistente, un toque
+                  // accidental dejaba al usuario trabado en el login (y la
+                  // biometría queda suprimida al salir a mano). Preguntar primero.
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (dialogContext) => AlertDialog(
+                      title: const Text('¿Cerrar sesión?'),
+                      content: const Text(
+                        'Vas a tener que ingresar de nuevo con tu usuario y '
+                        'contraseña.',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () =>
+                              Navigator.of(dialogContext).pop(false),
+                          child: const Text('Cancelar'),
+                        ),
+                        FilledButton(
+                          onPressed: () =>
+                              Navigator.of(dialogContext).pop(true),
+                          child: const Text('Cerrar sesión'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed != true) return;
                   // Logout manual: el login no abre la huella/Face ID solo.
                   ref.read(biometricAutoPromptGateProvider).suppress();
-                  ref.read(sessionProvider.notifier).signOut();
+                  await ref.read(sessionProvider.notifier).signOut();
                 },
               ),
               SizedBox(width: sidePadding - 4),

@@ -5,9 +5,11 @@ import '../auth/user_role.dart';
 import '../icons/icons.dart';
 import 'role_task.dart';
 
-/// Pestaña activa del shell inferior (0 Inicio, 1 Tareas, 2 Avisos, 3 Perfil).
-/// Compartida para poder cambiar de pestaña desde cualquier pantalla (p. ej. el
-/// "Ver todo" del Inicio salta a Tareas) sin redirigir a otra ruta.
+/// Pestaña activa del shell inferior. El shell es un `IndexedStack` de 5:
+/// [Inicio(0), Tareas(1), Centro(2), Avisos(3), Perfil(4)] (la central es la
+/// acción estrella del rol). Compartida para poder cambiar de pestaña desde
+/// cualquier pantalla (p. ej. el "Ver todo" del Inicio salta a Tareas) sin
+/// redirigir a otra ruta.
 class HomeTabNotifier extends Notifier<int> {
   @override
   int build() => 0;
@@ -59,9 +61,10 @@ const List<NavTab> kPrimaryNavTabs = [
 /// Se deriva del propio modelo de tareas (`RoleTask.accent == true`), así no
 /// hay una segunda fuente de verdad: cada feature ya marca su acción estrella.
 ///
-/// chofer → Entrega en curso · preparador → Pedidos por preparar ·
-/// tienda → Recepción · transportista → Escanear al recoger ·
-/// supervisor → Tablero del día.
+/// chofer → Entrega en curso · tienda → Recepción ·
+/// transportista → Escanear al recoger · supervisor → Tablero del día.
+/// (El chofer absorbió al preparador: su preparación va como tareas, sin FAB
+/// propio.)
 RoleTask? centerActionFor(UserRole role, List<RoleTask> tasks) {
   for (final task in tasks) {
     if (task.accent && task.visibleFor(role)) {

@@ -17,10 +17,8 @@ const List<RoleTask> lookupTasks = [
     route: '/lookup',
     roles: {
       UserRole.driver,
-      UserRole.picker,
       UserRole.store,
       UserRole.carrier,
-      UserRole.crewMember,
       UserRole.supervisor,
       UserRole.planner,
       UserRole.admin,

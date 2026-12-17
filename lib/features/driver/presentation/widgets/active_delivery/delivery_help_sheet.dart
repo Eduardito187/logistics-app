@@ -9,7 +9,6 @@ import '../../../../../core/icons/icons.dart';
 import '../../../../../core/map/map_launcher.dart';
 import '../../carrier_handoff_screen.dart';
 import '../../controllers/driver_controllers.dart';
-import '../../failed_delivery_screen.dart';
 import '../../report_issue_screen.dart';
 import '../../skip_stop_actions.dart';
 import 'delivery_actions_bar.dart';
@@ -33,9 +32,6 @@ Future<void> showDeliveryHelpSheet(
     isScrollControlled: true,
     builder: (_) => DeliveryHelpSheet(
       stop: stop,
-      onScanUnits: () => unawaited(
-        openDeliveryStep(context, ref, stop, unloadScreenFor(stop)),
-      ),
       onSkipStop: () => unawaited(
         showSkipStopSheet(
           context,
@@ -46,9 +42,6 @@ Future<void> showDeliveryHelpSheet(
       ),
       onCarrierHandoff: () => unawaited(
         openDeliveryStep(context, ref, stop, CarrierHandoffScreen(stop: stop)),
-      ),
-      onFailedDelivery: () => unawaited(
-        openDeliveryStep(context, ref, stop, FailedDeliveryScreen(stop: stop)),
       ),
       onReportIssue: () => unawaited(
         openDeliveryStep(context, ref, stop, ReportIssueScreen(stop: stop)),
@@ -64,19 +57,15 @@ class DeliveryHelpSheet extends ConsumerWidget {
   const DeliveryHelpSheet({
     super.key,
     required this.stop,
-    required this.onScanUnits,
     required this.onSkipStop,
     required this.onCarrierHandoff,
-    required this.onFailedDelivery,
     required this.onReportIssue,
     required this.onOpenRoute,
   });
 
   final DriverRouteStop stop;
-  final VoidCallback onScanUnits;
   final VoidCallback onSkipStop;
   final VoidCallback onCarrierHandoff;
-  final VoidCallback onFailedDelivery;
   final VoidCallback onReportIssue;
   final void Function(String path) onOpenRoute;
 
@@ -133,12 +122,6 @@ class DeliveryHelpSheet extends ConsumerWidget {
                 ),
               ),
             _HelpTile(
-              icon: AppIcon.scan,
-              title: 'Escanear productos',
-              subtitle: 'QR o código de barras de las etiquetas',
-              onTap: () => closeThen(onScanUnits),
-            ),
-            _HelpTile(
               icon: AppIcon.arrowForward,
               title: 'Saltar parada',
               subtitle: 'Seguir con la siguiente y volver después',
@@ -171,26 +154,11 @@ class DeliveryHelpSheet extends ConsumerWidget {
               onTap: () => closeThen(onReportIssue),
             ),
             _HelpTile(
-              icon: AppIcon.personOff,
-              title: 'No se pudo entregar',
-              subtitle:
-                  'Cliente ausente, dirección incorrecta, rechazo o producto '
-                  'dañado',
-              danger: true,
-              onTap: () => closeThen(onFailedDelivery),
-            ),
-            _HelpTile(
               icon: AppIcon.incident,
               title: 'Problema con el vehículo',
               subtitle: 'Avería o accidente',
               danger: true,
               onTap: () => closeThen(() => onOpenRoute('/driver/incident')),
-            ),
-            _HelpTile(
-              icon: AppIcon.map,
-              title: 'Ver la ruta completa',
-              subtitle: 'Todas las paradas del día',
-              onTap: () => closeThen(() => onOpenRoute('/driver/route')),
             ),
           ],
         ),

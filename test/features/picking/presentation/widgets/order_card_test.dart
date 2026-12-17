@@ -49,29 +49,29 @@ Future<void> _pumpCard(
 }
 
 void main() {
-  testWidgets('muestra pedido, cliente, estado y "1 paquete" en singular', (
+  testWidgets('muestra pedido, cliente, estado y "1 producto" en singular', (
     tester,
   ) async {
     await _pumpCard(tester, lineCount: 1);
 
     expect(find.text('Pedido EXT-7'), findsOneWidget);
     expect(find.text('Ferretería Sur'), findsOneWidget);
-    expect(find.text('1 paquete'), findsOneWidget);
+    expect(find.text('1 producto'), findsOneWidget);
     expect(find.byType(ShipmentStatusPill), findsOneWidget);
     expect(find.text('Por preparar'), findsOneWidget);
   });
 
-  testWidgets('pluraliza la cantidad de paquetes', (tester) async {
+  testWidgets('pluraliza la cantidad de productos', (tester) async {
     await _pumpCard(tester, lineCount: 3, status: ShipmentStatus.planned);
 
-    expect(find.text('3 paquetes'), findsOneWidget);
+    expect(find.text('3 productos'), findsOneWidget);
     expect(find.text('Planificado'), findsOneWidget);
   });
 
   testWidgets('cuenta unidades (quantity), no líneas', (tester) async {
     await _pumpCard(tester, lineCount: 2, quantityPerLine: 3);
 
-    expect(find.text('6 paquetes'), findsOneWidget);
+    expect(find.text('6 productos'), findsOneWidget);
   });
 
   testWidgets('al tocarla navega a la preparación del pedido', (tester) async {

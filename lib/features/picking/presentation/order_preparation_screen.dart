@@ -322,8 +322,8 @@ class _OrderPreparationScreenState
       showSuccessSnack(
         context,
         labels.isEmpty
-            ? 'No hay productos autorizados para etiquetar todavía.'
-            : 'Etiquetas emitidas: ${labels.length}.',
+            ? 'Todavía no hay productos listos para etiquetar.'
+            : 'Etiquetas listas: ${labels.length}.',
       );
     } on ApiException catch (e) {
       if (!mounted) return;

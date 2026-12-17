@@ -284,9 +284,76 @@ void main() {
       // El code no está en el enum todavía -> $unknown, pero el crudo se guarda.
       expect(e.rawCode, 'out_of_scope_assignment');
       expect(e.isOutOfScopeAssignment, isTrue);
+      expect(e.isOutOfScope, isTrue);
       expect(e.isForbidden, isTrue);
       // Mensaje a medida, no el genérico de permiso.
       expect(e.message, contains('Este camión no es tuyo hoy'));
+    });
+
+    test('403 out_of_scope_city: estado esperado, muestra el detalle', () {
+      final e = ApiException.fromDio(
+        _withResponse(
+          statusCode: 403,
+          data: {
+            'type': 'about:blank',
+            'title': 'Forbidden',
+            'status': 403,
+            'detail': 'El envío está fuera de tu alcance (ciudad).',
+            'error': {
+              'code': 'out_of_scope_city',
+              'message': 'El envío está fuera de tu alcance (ciudad).',
+            },
+          },
+        ),
+      );
+      expect(e.rawCode, 'out_of_scope_city');
+      expect(e.code, ProblemCode.outOfScopeCity);
+      expect(e.isOutOfScope, isTrue);
+      expect(e.isOutOfScopeAssignment, isFalse);
+      // 403 NO es sesión caída: sigue siendo "sin permiso" pero manejado aparte.
+      expect(e.isForbidden, isTrue);
+      // Se muestra el motivo del backend TAL CUAL (ya en español), no el
+      // genérico "No tenés permiso para esta acción.".
+      expect(e.message, 'El envío está fuera de tu alcance (ciudad).');
+    });
+
+    test('403 out_of_scope_node: usa el detalle del backend', () {
+      final e = ApiException.fromDio(
+        _withResponse(
+          statusCode: 403,
+          data: {
+            'status': 403,
+            'detail': 'Esta tienda no es origen ni destino del pedido.',
+            'code': 'out_of_scope_node',
+          },
+        ),
+      );
+      expect(e.code, ProblemCode.outOfScopeNode);
+      expect(e.isOutOfScope, isTrue);
+      expect(e.message, 'Esta tienda no es origen ni destino del pedido.');
+    });
+
+    test('403 out_of_scope sin detalle: respaldo claro', () {
+      final e = ApiException.fromDio(
+        _withResponse(
+          statusCode: 403,
+          data: {'status': 403, 'code': 'out_of_scope_city'},
+        ),
+      );
+      expect(e.isOutOfScope, isTrue);
+      expect(e.message, 'Este envío no está en tu ciudad o ruta asignada.');
+    });
+
+    test('403 forbidden "pelado" NO es out_of_scope', () {
+      final e = ApiException.fromDio(
+        _withResponse(
+          statusCode: 403,
+          data: {'status': 403, 'code': 'forbidden'},
+        ),
+      );
+      expect(e.isForbidden, isTrue);
+      expect(e.isOutOfScope, isFalse);
+      expect(e.message, 'No tenés permiso para esta acción.');
     });
 
     test('errores de validación 422: map de campo -> lista de mensajes', () {
