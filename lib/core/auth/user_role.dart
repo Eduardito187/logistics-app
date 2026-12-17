@@ -109,10 +109,18 @@ enum UserRole {
   /// Flujos que este rol tendrá en la app (Fase 1). Se muestran en su pantalla de inicio.
   final List<String> tasks;
 
-  /// ¿Este rol usa la impresora Zebra de etiquetas? Solo el preparador (imprime
-  /// al escanear) y el supervisor (reimpresiones); al resto no se le muestra.
+  /// Claves de rol del backend que la app ABSORBIÓ en el chofer (preparador y
+  /// tripulante): el backend las sigue emitiendo, pero ya no son roles de la app
+  /// (decisión del dueño, dic-2026, "por temas de seguridad"). Una cuenta cuyo
+  /// ÚNICO rol operativo es uno de estos NO puede iniciar sesión (ver
+  /// [firstOperational] y la excepción de login): sus flujos los hace el chofer.
+  static const Set<String> absorbedRoleKeys = {'preparador', 'tripulante'};
+
+  /// ¿Este rol usa la impresora Zebra de etiquetas? El chofer (que ahora prepara
+  /// e imprime al escanear, absorbe al preparador) y el supervisor/admin
+  /// (reimpresiones); al resto no se le muestra.
   bool get usesLabelPrinter =>
-      this == UserRole.picker ||
+      this == UserRole.driver ||
       this == UserRole.supervisor ||
       this == UserRole.admin;
 
@@ -138,12 +146,26 @@ enum UserRole {
   ///
   /// Un usuario con `admin` entra SIEMPRE como administrador aunque además
   /// tenga otro rol: es la vista que contiene a las demás.
+  ///
+  /// Los roles ABSORBIDOS ([absorbedRoleKeys]) se saltan: ya no entran a la app.
+  /// Así un chofer que además tenga `preparador` entra como chofer (y hace la
+  /// preparación desde ahí); una cuenta cuyo único rol es `preparador`/
+  /// `tripulante` resuelve `null` y el login se bloquea (ver [isAbsorbedOnly]).
   static UserRole? firstOperational(Iterable<String> roleKeys) {
     if (roleKeys.contains(UserRole.admin.backendKey)) return UserRole.admin;
     for (final key in roleKeys) {
+      if (absorbedRoleKeys.contains(key)) continue;
       final role = fromBackendKey(key);
       if (role != null) return role;
     }
     return null;
+  }
+
+  /// `true` si el usuario trae algún rol absorbido y NINGÚN rol operativo de la
+  /// app: su login se bloquea con un mensaje propio (distinto del genérico "sin
+  /// rol"), porque la cuenta debe migrarse a chofer en el backend.
+  static bool isAbsorbedOnly(Iterable<String> roleKeys) {
+    final hasAbsorbed = roleKeys.any(absorbedRoleKeys.contains);
+    return hasAbsorbed && firstOperational(roleKeys) == null;
   }
 }

@@ -47,7 +47,9 @@ class OrderCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    packageCount == 1 ? '1 producto' : '$packageCount productos',
+                    packageCount == 1
+                        ? '1 producto'
+                        : '$packageCount productos',
                     style: theme.textTheme.bodySmall,
                   ),
                   const SizedBox(height: 8),

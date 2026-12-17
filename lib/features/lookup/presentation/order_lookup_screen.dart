@@ -222,7 +222,8 @@ class _OrderLookupScreenState extends ConsumerState<OrderLookupScreen> {
                           hintText: 'Código, nombre o documento',
                           // El campo acepta más que el código: se dice en claro
                           // para que nadie piense que solo sirve el número.
-                          helperText: 'Podés buscar por código, nombre o '
+                          helperText:
+                              'Podés buscar por código, nombre o '
                               'documento del cliente.',
                           helperMaxLines: 2,
                           // "x" para limpiar, solo cuando hay algo escrito; antes

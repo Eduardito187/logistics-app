@@ -7,6 +7,7 @@ import '../../../core/icons/icons.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/app_snack.dart';
+import '../../../core/widgets/brand_button_spinner.dart';
 import 'controllers/forgot_password_controller.dart';
 import '../../../core/widgets/field_icon.dart';
 
@@ -195,7 +196,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       const SizedBox(height: 28),
       FilledButton(
         onPressed: isLoading ? null : _onRequestCodePressed,
-        child: isLoading ? const _ButtonSpinner() : const Text('Enviar código'),
+        child: isLoading
+            ? const BrandButtonSpinner()
+            : const Text('Enviar código'),
       ),
     ];
   }
@@ -276,7 +279,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       FilledButton(
         onPressed: isLoading ? null : _onResetPressed,
         child: isLoading
-            ? const _ButtonSpinner()
+            ? const BrandButtonSpinner()
             : const Text('Cambiar contraseña'),
       ),
       const SizedBox(height: 12),
@@ -285,26 +288,5 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         child: const Text('Reenviar código'),
       ),
     ];
-  }
-}
-
-/// Loader de marca reutilizado dentro de los botones de acción: el ícono
-/// DisTrack "sincronizando" en loop, en vez del spinner gris plano.
-class _ButtonSpinner extends StatelessWidget {
-  const _ButtonSpinner();
-
-  @override
-  Widget build(BuildContext context) {
-    return const SizedBox(
-      height: 24,
-      width: 24,
-      child: AnimatedAppIcon(
-        AppIcon.syncing,
-        state: AppIconState.loading,
-        size: 22,
-        color: Colors.white,
-        excludeFromSemantics: true,
-      ),
-    );
   }
 }

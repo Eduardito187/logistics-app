@@ -164,6 +164,20 @@ class _PickupPodScreenState extends ConsumerState<PickupPodScreen> {
                           children: [
                             PickupCustomerCard(shipment: _shipment),
                             const SizedBox(height: 16),
+                          ],
+                        ),
+                        // Paso 1 (escanear) va PRIMERO: es la acción que abre el
+                        // retiro y la que habilita el botón de registrar. Así los
+                        // números de los pasos suben de arriba hacia abajo.
+                        PickupUnitsCard(
+                          shipmentId: _shipment.id,
+                          scanned: _scanned,
+                          delivered: _delivered,
+                          onMarkByHand: _busy ? null : _markByHand,
+                        ),
+                        SliverList.list(
+                          children: [
+                            const SizedBox(height: 16),
                             PickupSignatureCard(
                               signature: _signature,
                               busy: _busy,
@@ -184,12 +198,6 @@ class _PickupPodScreenState extends ConsumerState<PickupPodScreen> {
                             ),
                             const SizedBox(height: 16),
                           ],
-                        ),
-                        PickupUnitsCard(
-                          shipmentId: _shipment.id,
-                          scanned: _scanned,
-                          delivered: _delivered,
-                          onMarkByHand: _busy ? null : _markByHand,
                         ),
                       ],
                     ),

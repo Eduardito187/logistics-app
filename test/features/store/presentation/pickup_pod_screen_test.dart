@@ -26,15 +26,17 @@ void main() {
     expect(find.text('Teléfono: 70000000'), findsOneWidget);
   });
 
-  testWidgets('mismos pasos que el chofer: firma, foto y documento', (
+  testWidgets('pasos numerados en el orden real: productos, firma, foto', (
     tester,
   ) async {
     await pumpPickupPod(tester, shipment: _shipment);
 
-    expect(find.text('1 · Firma del cliente'), findsOneWidget);
-    expect(find.text('2 · Foto de entrega (obligatoria)'), findsOneWidget);
-    expect(find.text('3 · Documento del cliente (opcional)'), findsOneWidget);
-    expect(find.text('4 · Productos del pedido'), findsOneWidget);
+    // Los números suben en el orden real del retiro: primero escanear los
+    // productos, luego firma y foto; el documento es opcional y no lleva número.
+    expect(find.text('1 · Productos del pedido'), findsOneWidget);
+    expect(find.text('2 · Firma del cliente'), findsOneWidget);
+    expect(find.text('3 · Foto de entrega (obligatoria)'), findsOneWidget);
+    expect(find.text('Documento del cliente (opcional)'), findsOneWidget);
     // Ya no se pide digitar ni escanear un "QR del cliente".
     expect(find.byType(TextField), findsNothing);
     expect(find.textContaining('QR del cliente'), findsNothing);

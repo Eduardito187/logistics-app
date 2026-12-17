@@ -62,7 +62,47 @@ class _SendToMaintenanceSheetState
     super.dispose();
   }
 
+  /// Resumen de lo que va a pasar, para confirmar antes de sacar el camión de
+  /// servicio (acción fuerte: lo deja fuera de ruta y mueve sus pedidos).
+  String _confirmSummary() {
+    final pending =
+        ref.read(vehiclePendingOrdersProvider(widget.vehicle.id)).value ?? 0;
+    final buffer = StringBuffer(
+      'Vas a sacar de servicio el camión ${widget.vehicle.displayPlate}.',
+    );
+    if (pending > 0) {
+      final n = pending == 1
+          ? '1 pedido pendiente'
+          : '$pending pedidos pendientes';
+      buffer.write('\n\n');
+      if (_takeover != null) {
+        buffer.write('Sus $n los toma el camión ${_takeover!.displayPlate}.');
+      } else {
+        buffer.write('Sus $n quedan SIN camión (los asignás después).');
+      }
+    }
+    return buffer.toString();
+  }
+
   Future<void> _send() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('¿Mandar a mantenimiento?'),
+        content: Text(_confirmSummary()),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Sí, mandar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     setState(() => _busy = true);
     try {
       final result = await ref

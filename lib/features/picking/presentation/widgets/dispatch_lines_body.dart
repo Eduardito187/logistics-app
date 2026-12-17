@@ -78,6 +78,18 @@ class DispatchLinesBody extends ConsumerWidget {
               l.authorized && l.labelStatus == DispatchLineLabelStatus.pending,
         );
 
+        // Se aplanan los grupos en filas (cabecera o producto) para una lista
+        // PEREZOSA: con 100+ productos solo se montan las filas visibles, así no
+        // se disparan 100 descargas de miniatura de golpe (cada _Thumb es una
+        // NetworkImage que decodifica al montarse).
+        final rows = <({List<DispatchLine>? header, DispatchLine? line})>[];
+        for (final entry in groups.entries) {
+          rows.add((header: entry.value, line: null));
+          for (final line in entry.value) {
+            rows.add((header: null, line: line));
+          }
+        }
+
         return RefreshIndicator(
           onRefresh: () async {
             ref
@@ -85,52 +97,61 @@ class DispatchLinesBody extends ConsumerWidget {
               ..invalidate(orderLabelsProvider(orderNumber));
           },
           child: ResponsiveBody(
-            child: ListView(
+            child: ListView.builder(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-              children: [
-                for (final entry in groups.entries) ...[
-                  _GroupHeader(lines: entry.value),
-                  const SizedBox(height: 8),
-                  for (final line in entry.value)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _DispatchLineCard(
-                        line: line,
-                        label: labelBySkuLine['${line.sku}|${line.lineNumber}'],
+              itemCount: rows.length + (pendingAuthorized ? 1 : 0),
+              itemBuilder: (context, index) {
+                // Última fila (si hay productos pendientes autorizados): el botón
+                // de crear el lote de etiquetas.
+                if (index >= rows.length) {
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    // Botón plano (no `.icon`): la fila llena el ancho y el texto
+                    // va en `Flexible`, así en teléfonos chicos con letra grande
+                    // se ajusta en 2 líneas en vez de desbordar.
+                    child: FilledButton(
+                      onPressed: busy ? null : onEmit,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AnimatedAppIcon(
+                            AppIcon.printing,
+                            state: busy
+                                ? AppIconState.loading
+                                : AppIconState.idle,
+                          ),
+                          const SizedBox(width: 8),
+                          const Flexible(
+                            child: Text(
+                              // "Crear" (no "Emitir", jerga): el preparador
+                              // genera las etiquetas; imprimirlas es el siguiente
+                              // paso.
+                              'Crear etiquetas del pedido',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  const SizedBox(height: 8),
-                ],
-                if (pendingAuthorized) ...[
-                  const SizedBox(height: 4),
-                  // Botón plano (no `.icon`): la fila llena el ancho y el texto
-                  // va en `Flexible`, así en teléfonos chicos con letra grande
-                  // se ajusta en 2 líneas en vez de desbordar.
-                  FilledButton(
-                    onPressed: busy ? null : onEmit,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        AnimatedAppIcon(
-                          AppIcon.printing,
-                          state: busy
-                              ? AppIconState.loading
-                              : AppIconState.idle,
-                        ),
-                        const SizedBox(width: 8),
-                        const Flexible(
-                          child: Text(
-                            // "Crear" (no "Emitir", jerga): el preparador genera
-                            // las etiquetas; imprimirlas es el paso siguiente.
-                            'Crear etiquetas del pedido',
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ],
-                    ),
+                  );
+                }
+                final row = rows[index];
+                final header = row.header;
+                if (header != null) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _GroupHeader(lines: header),
+                  );
+                }
+                final line = row.line!;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _DispatchLineCard(
+                    line: line,
+                    label: labelBySkuLine['${line.sku}|${line.lineNumber}'],
                   ),
-                ],
-              ],
+                );
+              },
             ),
           ),
         );
@@ -374,6 +395,8 @@ String dispatchBlockText(DispatchLine line) =>
         'Asigná un camión al pedido para poder etiquetarlo.',
       DispatchAuthorizationReasonCode.vehicleUnfit =>
         'El camión asignado no está apto para salir. Asigná otro camión.',
-      _ => line.authorizedReason ?? 'Todavía no se puede imprimir este '
-          'producto.',
+      _ =>
+        line.authorizedReason ??
+            'Todavía no se puede imprimir este '
+                'producto.',
     };

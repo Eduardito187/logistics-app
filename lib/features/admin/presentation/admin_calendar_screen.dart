@@ -155,6 +155,31 @@ class _AdminCalendarScreenState extends ConsumerState<AdminCalendarScreen> {
       saveText: 'Abrir',
     );
     if (range == null || !mounted) return;
+    // Confirmación con resumen: abrir fechas genera cupos para TODOS los
+    // municipios. Se dice claro antes de ejecutarlo.
+    final days = range.end.difference(range.start).inDays + 1;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('¿Abrir estas fechas?'),
+        content: Text(
+          'Vas a abrir ${days == 1 ? '1 día' : '$days días'} de envío '
+          '(del ${staffDate(range.start)} al ${staffDate(range.end)}) '
+          'para todos los municipios.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Sí, abrir'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     final source = ref.read(adminRemoteDataSourceProvider);
     await _run(
       () => source.openDays(range.start, range.end),

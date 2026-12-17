@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/auth/user_role.dart';
 import '../../../core/icons/icons.dart';
 import '../../../core/navigation/role_task.dart';
+import '../../../core/navigation/task_phase.dart';
 import 'active_delivery_screen.dart';
 import 'checklist_screen.dart';
 import 'driver_route_screen.dart';
@@ -24,6 +25,7 @@ const List<RoleTask> driverTasks = [
     route: '/driver/delivery',
     roles: {UserRole.driver},
     accent: true,
+    phase: TaskPhase.depart,
   ),
   RoleTask(
     id: 'driver-route',
@@ -32,6 +34,7 @@ const List<RoleTask> driverTasks = [
     appIcon: AppIcon.route,
     route: '/driver/route',
     roles: {UserRole.driver},
+    phase: TaskPhase.depart,
   ),
   RoleTask(
     id: 'driver-my-day',
@@ -40,6 +43,7 @@ const List<RoleTask> driverTasks = [
     appIcon: AppIcon.myDay,
     route: '/driver/my-day',
     roles: {UserRole.driver},
+    phase: TaskPhase.close,
   ),
   RoleTask(
     id: 'driver-checklist',
@@ -48,6 +52,7 @@ const List<RoleTask> driverTasks = [
     appIcon: AppIcon.checklist,
     route: '/driver/checklist',
     roles: {UserRole.driver},
+    phase: TaskPhase.prepare,
   ),
   RoleTask(
     id: 'driver-load',
@@ -56,6 +61,7 @@ const List<RoleTask> driverTasks = [
     appIcon: AppIcon.load,
     route: '/driver/load',
     roles: {UserRole.driver},
+    phase: TaskPhase.load,
   ),
   RoleTask(
     id: 'driver-incident',
@@ -64,6 +70,7 @@ const List<RoleTask> driverTasks = [
     appIcon: AppIcon.incident,
     route: '/driver/incident',
     roles: {UserRole.driver},
+    phase: TaskPhase.depart,
   ),
   RoleTask(
     id: 'driver-summary',
@@ -72,6 +79,7 @@ const List<RoleTask> driverTasks = [
     appIcon: AppIcon.vehicleSummary,
     route: '/driver/summary',
     roles: {UserRole.driver},
+    phase: TaskPhase.close,
   ),
   RoleTask(
     id: 'driver-fuel',
@@ -80,6 +88,7 @@ const List<RoleTask> driverTasks = [
     appIcon: AppIcon.fuel,
     route: '/driver/fuel',
     roles: {UserRole.driver},
+    phase: TaskPhase.depart,
   ),
   RoleTask(
     id: 'driver-maintenance',
@@ -88,6 +97,7 @@ const List<RoleTask> driverTasks = [
     appIcon: AppIcon.build,
     route: '/driver/maintenance',
     roles: {UserRole.driver},
+    phase: TaskPhase.close,
   ),
 ];
 

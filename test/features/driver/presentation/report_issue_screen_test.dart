@@ -37,7 +37,9 @@ void main() {
       tall: true,
     );
 
-    expect(_send(tester).onPressed, isNull); // sin tipo no se envía
+    // Sin tipo elegido el botón NO queda inerte: es tocable y avisa qué falta.
+    expect(_send(tester).onPressed, isNotNull);
+    expect(find.textContaining('Falta:'), findsWidgets);
     await tester.tap(find.text('Demora o tráfico'));
     await tester.pump();
     await tester.enterText(find.byType(TextField), '  Embotellamiento  ');
@@ -70,7 +72,12 @@ void main() {
     await tester.tap(find.text('Otro'));
     await tester.pump();
     expect(find.text('Contanos qué pasa (obligatorio)'), findsOneWidget);
-    expect(_send(tester).onPressed, isNull);
+    // El botón sigue tocable (no gris y mudo): al faltar la nota, avisa qué falta
+    // y no encola nada.
+    expect(_send(tester).onPressed, isNotNull);
+    await tester.tap(find.text('Enviar reporte'));
+    await tester.pump();
+    expect(queue.submissions, isEmpty);
 
     await tester.enterText(find.byType(TextField), 'Perro suelto en la puerta');
     await tester.pump();

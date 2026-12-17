@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../auth/user_role.dart';
 import '../icons/icons.dart';
+import 'task_phase.dart';
 
 /// Una tarjeta de acción en el inicio del rol. Cada feature aporta las suyas y
 /// el inicio las filtra por el rol de la sesión.
@@ -16,6 +17,7 @@ class RoleTask {
     this.subtitle,
     this.accent = false,
     this.requiredAbility,
+    this.phase,
   });
 
   final String id;
@@ -39,6 +41,10 @@ class RoleTask {
 
   /// Resalta la tarjeta como acción principal del rol.
   final bool accent;
+
+  /// Momento del día (solo chofer): agrupa el menú en Preparar/Cargar/Salir/
+  /// Cierre. Null en el resto de los roles → se muestra sin agrupar.
+  final TaskPhase? phase;
 
   bool visibleFor(UserRole role) => roles.contains(role);
 }

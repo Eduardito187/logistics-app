@@ -299,6 +299,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Abrir'));
       await tester.pumpAndSettle();
+      // Confirmación con resumen antes de abrir para todos los municipios.
+      expect(find.textContaining('para todos los municipios'), findsOneWidget);
+      await tester.tap(find.text('Sí, abrir'));
+      await tester.pumpAndSettle();
 
       expect(fake.opened.single, (from: today, to: today));
       expect(
@@ -328,6 +332,10 @@ void main() {
       );
       await tester.tap(findButtonWithText<FilledButton>('Enviar aviso'));
       await tester.pumpAndSettle();
+      // Confirmación con resumen de a quién le llega, antes de enviar.
+      expect(find.textContaining('TODO el personal con rol'), findsOneWidget);
+      await tester.tap(find.text('Sí, enviar'));
+      await tester.pumpAndSettle();
 
       expect(fake.sent.single.role, StaffRoleName.tienda);
       expect(fake.sent.single.userIds, isNull);
@@ -350,6 +358,10 @@ void main() {
         'Pasá.',
       );
       await tester.tap(findButtonWithText<FilledButton>('Enviar aviso'));
+      await tester.pumpAndSettle();
+      // Confirmación: nombra a la persona antes de enviar.
+      expect(find.textContaining('Iker Corona'), findsWidgets);
+      await tester.tap(find.text('Sí, enviar'));
       await tester.pumpAndSettle();
 
       expect(fake.sent.single.userIds, [7]);

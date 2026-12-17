@@ -62,7 +62,7 @@ class PickupCustomerCard extends StatelessWidget {
   }
 }
 
-/// Paso 1: firma del cliente en pantalla (igual que la entrega del chofer).
+/// Paso 2: firma del cliente en pantalla (igual que la entrega del chofer).
 class PickupSignatureCard extends StatelessWidget {
   const PickupSignatureCard({
     super.key,
@@ -80,7 +80,7 @@ class PickupSignatureCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final signature = this.signature;
     return SectionCard(
-      title: '1 · Firma del cliente',
+      title: '2 · Firma del cliente',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -121,7 +121,8 @@ class PickupSignatureCard extends StatelessWidget {
   }
 }
 
-/// Paso 3: foto del documento (carnet) del cliente. Opcional.
+/// Opcional: foto del documento (carnet) del cliente. Va al final porque no es
+/// un paso obligatorio del retiro (por eso no lleva número de paso).
 class PickupDocumentCard extends StatelessWidget {
   const PickupDocumentCard({
     super.key,
@@ -138,7 +139,7 @@ class PickupDocumentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final document = this.document;
     return SectionCard(
-      title: '3 · Documento del cliente (opcional)',
+      title: 'Documento del cliente (opcional)',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -164,7 +165,7 @@ class PickupDocumentCard extends StatelessWidget {
   }
 }
 
-/// Paso 2: foto de entrega (obligatoria) con su vista previa reducida.
+/// Paso 3: foto de entrega (obligatoria) con su vista previa reducida.
 class PickupPhotoCard extends StatelessWidget {
   const PickupPhotoCard({
     super.key,
@@ -185,7 +186,7 @@ class PickupPhotoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final photo = this.photo;
     return SectionCard(
-      title: '2 · Foto de entrega (obligatoria)',
+      title: '3 · Foto de entrega (obligatoria)',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -251,9 +252,10 @@ class PickupPhotoCard extends StatelessWidget {
   }
 }
 
-/// Paso 4: productos del pedido (foto, nombre, SKU, código de etiqueta) con su
-/// estado (entregado / escaneado / pendiente). Con eso el personal de tienda
-/// ubica cada producto en su almacén antes de escanearlo.
+/// Paso 1: productos del pedido (foto, nombre, SKU, código de etiqueta) con su
+/// estado (entregado / escaneado / pendiente). Es el PRIMER paso del retiro: el
+/// personal de tienda ubica cada producto en su almacén y lo escanea; recién con
+/// todo escaneado se piden la firma y la foto.
 ///
 /// Es un SLIVER (va dentro de un `CustomScrollView`): las filas se construyen a
 /// demanda y solo se decodifican las fotos visibles, aunque el pedido traiga
@@ -279,7 +281,7 @@ class PickupUnitsCard extends ConsumerWidget {
   /// `null` oculta el botón.
   final void Function(String unitId)? onMarkByHand;
 
-  static const String _title = '4 · Productos del pedido';
+  static const String _title = '1 · Productos del pedido';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

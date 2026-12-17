@@ -96,8 +96,9 @@ class _StoreDropScreenState extends ConsumerState<StoreDropScreen> {
       if (!complete) 'escaneá los productos',
       if (_photo == null) 'la foto de entrega',
     ];
-    final missingStepsText =
-        missingSteps.isEmpty ? null : 'Falta: ${missingSteps.join(', ')}.';
+    final missingStepsText = missingSteps.isEmpty
+        ? null
+        : 'Falta: ${missingSteps.join(', ')}.';
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Entregar en tienda')),

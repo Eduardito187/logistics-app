@@ -19,8 +19,8 @@ import '../../../core/offline/offline_queue.dart';
 import '../../../core/scanning/scanner_screen.dart';
 import '../../../core/offline/submit_feedback.dart';
 import '../../../core/sharing/share_service.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_snack.dart';
+import '../../../core/widgets/primary_action_footer.dart';
 import '../../../core/widgets/section_card.dart';
 import '../data/datasources/signature_file_store.dart';
 import '../domain/usecases/enqueue_delivery_photo.dart';
@@ -158,88 +158,44 @@ class _PodScreenState extends ConsumerState<PodScreen> {
     }
   }
 
+  /// Se puede CERRAR con al menos un producto y —si se sabe el total— todos los
+  /// productos del pedido.
+  bool get _canClose =>
+      _unitIds.isNotEmpty &&
+      (_expectedCount == null || _unitIds.length >= _expectedCount!);
+
+  /// Con COD marcado, hace falta un monto válido para poder registrar.
+  bool get _codOk => !_codDue || _codAmountCents() != null;
+
+  /// Se deja de ESCANEAR solo cuando se CONOCE el total y ya se llegó. Si el
+  /// total es desconocido (el backend no lo expone), NUNCA se corta el escaneo.
+  bool get _reachedKnownTotal =>
+      _expectedCount != null && _unitIds.length >= _expectedCount!;
+
   @override
   Widget build(BuildContext context) {
-    // Se puede CERRAR con al menos un producto y —si se sabe el total— todos
-    // los productos del pedido; + confirmación del cliente + foto (obligatoria).
-    final canClose =
-        _unitIds.isNotEmpty &&
-        (_expectedCount == null || _unitIds.length >= _expectedCount!);
-    // Con COD marcado, hace falta un monto válido para poder registrar.
-    final codOk = !_codDue || _codAmountCents() != null;
-    // Qué falta para poder registrar, en lenguaje simple. Se muestra como una
-    // línea clara arriba del botón y, si el chofer toca el botón sin terminar,
-    // como aviso: NUNCA un botón gris y mudo que no explica por qué no anda.
+    // Qué falta para poder registrar, en lenguaje simple. Se muestra en el pie
+    // compartido (ámbar) y, si se toca el botón sin terminar, como aviso: NUNCA
+    // un botón gris y mudo. (El POD NO es un wizard de pasos forzados: el chofer
+    // escanea, firma y saca la foto en el orden que puede, todo a la vista.)
     final missing = <String>[
-      if (!canClose) 'escaneá los productos',
+      if (!_canClose) 'escaneá los productos',
       if (_confirmation == null) 'la firma del cliente',
       if (_photo == null) 'la foto de entrega',
-      if (!codOk) 'el monto cobrado',
+      if (!_codOk) 'el monto cobrado',
     ];
-    final missingText = missing.isEmpty ? null : 'Falta: ${missing.join(', ')}.';
-    // Se deja de ESCANEAR solo cuando se CONOCE el total y ya se llegó. Si el
-    // total es desconocido (el backend no lo expone), NUNCA se corta el escaneo:
-    // así un pedido de N productos se puede seguir escaneando (bug: antes se
-    // cortaba en 1 cuando no se sabía el total).
-    final reachedKnownTotal =
-        _expectedCount != null && _unitIds.length >= _expectedCount!;
+    final missingText = missing.isEmpty
+        ? null
+        : 'Falta: ${missing.join(', ')}.';
     return Scaffold(
       appBar: AppBar(title: const Text('Comprobante de entrega')),
-      // Botón fijo al pie: visible en todo momento, sin tener que scrollear
-      // hasta el final de la lista para registrar la entrega.
-      bottomNavigationBar: Material(
-        elevation: 8,
-        color: Theme.of(context).colorScheme.surface,
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Qué falta, a la vista, antes de tocar el botón.
-                if (missingText != null) ...[
-                  Text(
-                    missingText,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.warning,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                SizedBox(
-                  height: 56,
-                  // El botón NO se deshabilita por pasos faltantes (solo mientras
-                  // registra): si falta algo, al tocarlo se avisa QUÉ falta en vez
-                  // de quedar gris y mudo.
-                  child: FilledButton.icon(
-                    onPressed: _busy
-                        ? null
-                        : () {
-                            if (missingText != null) {
-                              showInfoSnack(
-                                context,
-                                missingText,
-                                bottomClearance: kBottomActionClearance,
-                              );
-                              return;
-                            }
-                            _register();
-                          },
-                    icon: AnimatedAppIcon(
-                      AppIcon.success,
-                      state: _busy ? AppIconState.loading : AppIconState.idle,
-                    ),
-                    label: const Text('Registrar entrega'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+      // Botón fijo al pie: visible siempre, con el "qué falta" en ámbar.
+      bottomNavigationBar: PrimaryActionFooter(
+        label: 'Registrar entrega',
+        icon: AppIcon.success,
+        busy: _busy,
+        missingText: missingText,
+        onPressed: _register,
       ),
       body: ResponsiveBody(
         maxWidth: AppBreakpoints.maxFormWidth,
@@ -248,208 +204,218 @@ class _PodScreenState extends ConsumerState<PodScreen> {
           children: [
             SectionCard(
               title: '1. Productos entregados',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(_unitsSummary(), style: _unitsSummaryStyle(context)),
-                  if (_unitIds.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    for (var i = 0; i < _unitIds.length; i++)
-                      _ScannedUnitTile(
-                        index: i + 1,
-                        unitId: _unitIds[i],
-                        onRemove: _busy
-                            ? null
-                            : () => setState(() {
-                                _skuByUnitId.remove(_unitIds[i]);
-                                _unitIds.removeAt(i);
-                              }),
-                      ),
-                  ],
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: _busy || reachedKnownTotal ? null : _scanUnit,
-                    icon: const AnimatedAppIcon(AppIcon.scan),
-                    label: Text(
-                      _unitIds.isEmpty
-                          ? 'Escanear producto'
-                          : 'Escanear siguiente',
-                    ),
-                  ),
-                ],
-              ),
+              child: _productsStep(context),
             ),
             const SizedBox(height: 16),
             SectionCard(
               title: '2. Confirmación del cliente',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_signature != null) ...[
-                    const Text('Firmado por el cliente.'),
-                    const SizedBox(height: 8),
-                    Container(
-                      height: 120,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        border: Border.all(
-                          color: Theme.of(context).colorScheme.outlineVariant,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      padding: const EdgeInsets.all(8),
-                      child: SignaturePreview(
-                        key: const ValueKey('signature-preview'),
-                        png: _signature!,
-                      ),
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        onPressed: _busy ? null : _shareSignature,
-                        icon: const AnimatedAppIcon(AppIcon.send, size: 18),
-                        label: const Text('Compartir firma'),
-                      ),
-                    ),
-                  ] else
-                    const Text('Pedile al cliente que firme.'),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: _busy ? null : _sign,
-                    icon: const AnimatedAppIcon(AppIcon.signature),
-                    label: Text(
-                      _signature == null
-                          ? 'Firma del cliente'
-                          : 'Volver a firmar',
-                    ),
-                  ),
-                ],
-              ),
+              child: _signatureStep(context),
             ),
             const SizedBox(height: 16),
             SectionCard(
               title: '3. Foto de entrega (obligatoria)',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Decodificada chica y liberada del caché al salir.
-                  if (_photo != null) ...[
-                    EvidencePhotoPreview(path: _photo!.path),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        onPressed: _busy ? null : _sharePhoto,
-                        icon: const AnimatedAppIcon(AppIcon.send, size: 18),
-                        label: const Text('Compartir foto'),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: _busy ? null : _takePhoto,
-                    icon: const AnimatedAppIcon(AppIcon.capture),
-                    label: Text(
-                      _photo == null ? 'Tomar foto' : 'Volver a tomar',
-                    ),
-                  ),
-                ],
-              ),
+              child: _photoStep(context),
             ),
             const SizedBox(height: 16),
-            // Pasos OPCIONALES plegados: la entrega normal no los necesita, así
-            // el chofer ve solo lo obligatorio. Se abren al tocar o si ya hay
-            // datos (p. ej. al volver a entrar con un cobro ya marcado).
-            if (!_showExtras && _document == null && !_codDue)
-              OutlinedButton.icon(
-                onPressed: () => setState(() => _showExtras = true),
-                icon: const AnimatedAppIcon(AppIcon.add),
-                label: const Text('Agregar documento o cobro'),
-              )
-            else ...[
-              SectionCard(
-                title: 'Documento del cliente (opcional)',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (_document != null) ...[
-                      EvidencePhotoPreview(path: _document!.path),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          onPressed: _busy ? null : _shareDocument,
-                          icon: const AnimatedAppIcon(AppIcon.send, size: 18),
-                          label: const Text('Compartir documento'),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: _busy ? null : _takeDocument,
-                      icon: const AnimatedAppIcon(AppIcon.capture),
-                      label: Text(
-                        _document == null
-                            ? 'Foto del documento'
-                            : 'Volver a tomar',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              SectionCard(
-                title: 'Cobro contra entrega (opcional)',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Esta entrega cobra contra entrega'),
-                      value: _codDue,
-                      onChanged: _busy
-                          ? null
-                          : (value) => setState(() => _codDue = value),
-                    ),
-                    if (_codDue) ...[
-                      const SizedBox(height: 8),
-                      const Text('Método de cobro'),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final m in _codMethods)
-                            ChoiceChip(
-                              label: Text(m.label),
-                              selected: _codMethod == m.code,
-                              onSelected: _busy
-                                  ? null
-                                  : (_) => setState(() => _codMethod = m.code),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        enabled: !_busy,
-                        controller: _codAmount,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: const InputDecoration(
-                          labelText: 'Monto a cobrar ($_codCurrency)',
-                          hintText: 'Ej: 150.00',
-                        ),
-                        onChanged: (_) => setState(() {}),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-            // El botón "Registrar entrega" va fijo al pie (bottomNavigationBar),
-            // no acá: así no hay que scrollear hasta el final para verlo.
+            _extrasSection(context),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _productsStep(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(_unitsSummary(), style: _unitsSummaryStyle(context)),
+        if (_unitIds.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          for (var i = 0; i < _unitIds.length; i++)
+            _ScannedUnitTile(
+              index: i + 1,
+              unitId: _unitIds[i],
+              onRemove: _busy
+                  ? null
+                  : () => setState(() {
+                      _skuByUnitId.remove(_unitIds[i]);
+                      _unitIds.removeAt(i);
+                    }),
+            ),
+        ],
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: _busy || _reachedKnownTotal ? null : _scanUnit,
+          icon: const AnimatedAppIcon(AppIcon.scan),
+          label: Text(
+            _unitIds.isEmpty ? 'Escanear producto' : 'Escanear siguiente',
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _signatureStep(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_signature != null) ...[
+          const Text('Firmado por el cliente.'),
+          const SizedBox(height: 8),
+          Container(
+            height: 120,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            padding: const EdgeInsets.all(8),
+            child: SignaturePreview(
+              key: const ValueKey('signature-preview'),
+              png: _signature!,
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: _busy ? null : _shareSignature,
+              icon: const AnimatedAppIcon(AppIcon.send, size: 18),
+              label: const Text('Compartir firma'),
+            ),
+          ),
+        ] else
+          const Text('Pedile al cliente que firme.'),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: _busy ? null : _sign,
+          icon: const AnimatedAppIcon(AppIcon.signature),
+          label: Text(
+            _signature == null ? 'Firma del cliente' : 'Volver a firmar',
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _photoStep(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Decodificada chica y liberada del caché al salir.
+        if (_photo != null) ...[
+          EvidencePhotoPreview(path: _photo!.path),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: _busy ? null : _sharePhoto,
+              icon: const AnimatedAppIcon(AppIcon.send, size: 18),
+              label: const Text('Compartir foto'),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: _busy ? null : _takePhoto,
+          icon: const AnimatedAppIcon(AppIcon.capture),
+          label: Text(_photo == null ? 'Tomar foto' : 'Volver a tomar'),
+        ),
+      ],
+    );
+  }
+
+  /// Secciones OPCIONALES (documento del cliente + cobro contra entrega),
+  /// plegadas tras un botón: la entrega normal no las necesita, así el chofer ve
+  /// solo lo obligatorio. Se abren al tocar o si ya tienen datos.
+  Widget _extrasSection(BuildContext context) {
+    if (!_showExtras && _document == null && !_codDue) {
+      return OutlinedButton.icon(
+        onPressed: () => setState(() => _showExtras = true),
+        icon: const AnimatedAppIcon(AppIcon.add),
+        label: const Text('Agregar documento o cobro'),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionCard(
+          title: 'Documento del cliente (opcional)',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_document != null) ...[
+                EvidencePhotoPreview(path: _document!.path),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: _busy ? null : _shareDocument,
+                    icon: const AnimatedAppIcon(AppIcon.send, size: 18),
+                    label: const Text('Compartir documento'),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _takeDocument,
+                icon: const AnimatedAppIcon(AppIcon.capture),
+                label: Text(
+                  _document == null ? 'Foto del documento' : 'Volver a tomar',
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        SectionCard(
+          title: 'Cobro contra entrega (opcional)',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Esta entrega cobra contra entrega'),
+                value: _codDue,
+                onChanged: _busy
+                    ? null
+                    : (value) => setState(() => _codDue = value),
+              ),
+              if (_codDue) ...[
+                const SizedBox(height: 8),
+                const Text('Método de cobro'),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final m in _codMethods)
+                      ChoiceChip(
+                        label: Text(m.label),
+                        selected: _codMethod == m.code,
+                        onSelected: _busy
+                            ? null
+                            : (_) => setState(() => _codMethod = m.code),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  enabled: !_busy,
+                  controller: _codAmount,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Monto a cobrar ($_codCurrency)',
+                    hintText: 'Ej: 150.00',
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 

@@ -382,10 +382,7 @@ void main() {
       );
 
       // Cada producto pendiente ofrece "Marcar a mano".
-      expect(
-        findButtonWithText<TextButton>('Marcar a mano'),
-        findsNWidgets(2),
-      );
+      expect(findButtonWithText<TextButton>('Marcar a mano'), findsNWidgets(2));
 
       // Marca ambos a mano, confirmando el diálogo cada vez.
       for (var i = 0; i < 2; i++) {

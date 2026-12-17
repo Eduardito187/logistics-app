@@ -76,9 +76,11 @@ class _SendTabState extends ConsumerState<_SendTab>
   NodeChoice? _node;
   bool _busy = false;
 
+  // Sin `preparador`: el chofer lo absorbió (dic-2026) y esas cuentas ya no
+  // entran a la app, así que avisarles no llega a nadie. El transportista
+  // (carrier) SÍ sigue siendo rol de la app, se mantiene.
   static const List<StaffRoleName> _roles = [
     StaffRoleName.chofer,
-    StaffRoleName.preparador,
     StaffRoleName.tienda,
     StaffRoleName.transportista,
     StaffRoleName.supervisor,
@@ -104,6 +106,19 @@ class _SendTabState extends ConsumerState<_SendTab>
 
   void _refresh() => setState(() {});
 
+  /// Resumen en lenguaje simple de a quién le va a llegar el aviso, para el
+  /// diálogo de confirmación.
+  String _audienceSummary() {
+    final person = widget.person;
+    if (person != null) return 'Le va a llegar solo a ${person.name}.';
+    if (_audience == BroadcastAudience.node) {
+      return 'Le va a llegar a todo el personal de '
+          '${_node?.name ?? 'la tienda elegida'}.';
+    }
+    return 'Le va a llegar a TODO el personal con rol '
+        '${staffRoleLabel(_role.json ?? '')}.';
+  }
+
   Future<void> _pickNode() async {
     final choice = await showNodePickerSheet(
       context,
@@ -124,6 +139,27 @@ class _SendTabState extends ConsumerState<_SendTab>
       showInfoSnack(context, 'Elegí la tienda.');
       return;
     }
+    // Confirmación con RESUMEN de a quién llega: un aviso a "todos los choferes"
+    // puede ser mucha gente. Se dice claramente antes de enviar para no mandarlo
+    // al grupo equivocado por un toque.
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('¿Enviar este aviso?'),
+        content: Text(_audienceSummary()),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Sí, enviar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     setState(() => _busy = true);
     try {
       final recipients = await ref

@@ -15,6 +15,7 @@ import '../../../core/offline/photo_upload_queue.dart';
 import '../../../core/offline/submit_feedback.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_snack.dart';
+import '../../../core/widgets/primary_action_footer.dart';
 import '../../../core/widgets/section_card.dart';
 import 'controllers/locally_settled_stops.dart';
 import 'driver_common.dart';
@@ -93,10 +94,24 @@ class _FailedDeliveryScreenState extends ConsumerState<FailedDeliveryScreen> {
       if (!noteOk) selected!.noteFieldLabel.toLowerCase(),
       if (!photoOk) 'la foto',
     ];
-    final missingText = missing.isEmpty ? null : 'Falta: ${missing.join(', ')}.';
+    final missingText = missing.isEmpty
+        ? null
+        : 'Falta: ${missing.join(', ')}.';
 
     return Scaffold(
       appBar: AppBar(title: const Text('Entrega fallida')),
+      // Botón fijo al pie, destructivo (rojo) pero nunca gris y mudo: si falta
+      // un paso, al tocarlo avisa QUÉ falta (lo maneja PrimaryActionFooter).
+      bottomNavigationBar: PrimaryActionFooter(
+        label: 'Registrar entrega fallida',
+        icon: AppIcon.cancel,
+        backgroundColor: AppColors.danger,
+        busy: _busy,
+        missingText: missingText,
+        onPressed: () {
+          if (selected != null) _register(selected);
+        },
+      ),
       body: ResponsiveBody(
         maxWidth: AppBreakpoints.maxFormWidth,
         child: ListView(
@@ -184,37 +199,8 @@ class _FailedDeliveryScreenState extends ConsumerState<FailedDeliveryScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            if (missingText != null) ...[
-              Text(
-                missingText,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.warning,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 8),
-            ],
-            FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-              // El botón NO se deshabilita por pasos faltantes (solo mientras
-              // registra): si falta algo, al tocarlo se avisa QUÉ falta.
-              onPressed: _busy
-                  ? null
-                  : () {
-                      if (missingText != null) {
-                        showInfoSnack(context, missingText);
-                        return;
-                      }
-                      _register(selected!);
-                    },
-              icon: AnimatedAppIcon(
-                AppIcon.cancel,
-                state: _busy ? AppIconState.loading : AppIconState.idle,
-              ),
-              label: const Text('Registrar entrega fallida'),
-            ),
+            // El botón de registrar vive en el bottomNavigationBar (pie fijo).
+            const SizedBox(height: 8),
           ],
         ),
       ),
@@ -240,11 +226,19 @@ class _FailedDeliveryScreenState extends ConsumerState<FailedDeliveryScreen> {
     final note = _note.text.trim();
     // Resguardo (el botón ya lo impide): no registrar sin lo que el motivo exige.
     if (reason.requiresNote && note.isEmpty) {
-      showInfoSnack(context, 'Escribí ${reason.noteFieldLabel.toLowerCase()}.');
+      showInfoSnack(
+        context,
+        'Escribí ${reason.noteFieldLabel.toLowerCase()}.',
+        bottomClearance: kBottomActionClearance,
+      );
       return;
     }
     if (reason.requiresPhoto && _photo == null) {
-      showInfoSnack(context, 'Este motivo necesita una foto.');
+      showInfoSnack(
+        context,
+        'Este motivo necesita una foto.',
+        bottomClearance: kBottomActionClearance,
+      );
       return;
     }
     setState(() => _busy = true);
@@ -292,7 +286,11 @@ class _FailedDeliveryScreenState extends ConsumerState<FailedDeliveryScreen> {
             occurredAt: now,
           );
       if (!mounted) return;
-      showSubmitOutcome(context, outcome);
+      showSubmitOutcome(
+        context,
+        outcome,
+        bottomClearance: kBottomActionClearance,
+      );
       if (outcome != SubmitOutcome.failed) {
         // Encolado o enviado: la parada queda resuelta en la UI ya mismo (la
         // entrega en curso pasa a la siguiente aunque no haya señal).

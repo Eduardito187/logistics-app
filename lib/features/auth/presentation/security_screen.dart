@@ -7,6 +7,7 @@ import '../../../core/icons/icons.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_snack.dart';
 import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/brand_button_spinner.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../domain/entities/two_factor_enrollment.dart';
@@ -161,7 +162,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           FilledButton(
             onPressed: isLoading ? null : _onEnrollPressed,
             child: isLoading
-                ? const _ButtonSpinner()
+                ? const BrandButtonSpinner()
                 : const Text('Activar verificación en dos pasos'),
           ),
         ],
@@ -311,7 +312,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
               FilledButton(
                 onPressed: isLoading ? null : _onConfirmPressed,
                 child: isLoading
-                    ? const _ButtonSpinner()
+                    ? const BrandButtonSpinner()
                     : const Text('Confirmar y activar'),
               ),
             ],
@@ -447,7 +448,7 @@ class _DisableTwoFactorSheetState
           FilledButton(
             onPressed: isLoading ? null : _onConfirm,
             child: isLoading
-                ? const _ButtonSpinner()
+                ? const BrandButtonSpinner()
                 : const Text('Desactivar'),
           ),
           const SizedBox(height: 8),
@@ -463,26 +464,6 @@ class _DisableTwoFactorSheetState
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Spinner blanco reutilizado dentro de los botones de acción.
-class _ButtonSpinner extends StatelessWidget {
-  const _ButtonSpinner();
-
-  @override
-  Widget build(BuildContext context) {
-    return const SizedBox(
-      height: 24,
-      width: 24,
-      child: AnimatedAppIcon(
-        AppIcon.syncing,
-        state: AppIconState.loading,
-        size: 22,
-        color: Colors.white,
-        excludeFromSemantics: true,
       ),
     );
   }

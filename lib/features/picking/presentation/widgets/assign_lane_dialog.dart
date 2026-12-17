@@ -4,10 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/api/export.dart';
 import '../../../../core/icons/icons.dart';
 import '../../../../core/network/api_exception.dart';
+import '../../../../core/widgets/brand_loader.dart';
 import '../../../../core/widgets/field_icon.dart';
 import '../../data/available_vehicles.dart';
 
-/// Diálogo para asignar el vehículo de reparto de un pedido preparado.
+/// Pantalla (diálogo a pantalla completa) para asignar el vehículo de reparto de
+/// un pedido preparado.
+///
+/// A pantalla completa (no un `AlertDialog` chico): la lista de la flota se ve
+/// entera y el teclado ya no tapa los vehículos (antes la lista vivía apretada en
+/// 280 dp). Es la preferencia del dueño para formularios.
 ///
 /// Se ELIGE de la flota real (`/app/fleet/vehicles`), no se escribe a mano:
 /// escribir cualquier placa rompía el flujo (el tracking iba a un camión
@@ -42,88 +48,95 @@ class _AssignLaneDialogState extends ConsumerState<AssignLaneDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final vehiclesAsync = ref.watch(availableVehiclesProvider);
-    return AlertDialog(
-      title: const Text('Vehículo de reparto'),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              // Sin autofocus: el teclado tapaba la lista de vehículos al abrir.
-              // Se ve la flota primero; el teclado aparece al tocar el campo.
-              autofocus: false,
-              textCapitalization: TextCapitalization.characters,
-              onChanged: (v) => setState(() => _query = v),
-              decoration: const InputDecoration(
-                labelText: 'Buscar placa',
-                hintText: 'Ej. 904U10',
-                prefixIconConstraints: FieldIcon.prefixConstraints,
-                prefixIcon: FieldIcon(icon: AppIcon.search),
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 280,
-              child: vehiclesAsync.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) => _Error(
-                  message: e is ApiException
-                      ? e.message
-                      : 'No se pudo cargar la flota.',
-                  onRetry: () => ref.invalidate(availableVehiclesProvider),
-                ),
-                data: (all) {
-                  final list = _filter(all);
-                  if (list.isEmpty) {
-                    return Center(
-                      child: Text(
-                        all.isEmpty
-                            ? 'No hay vehículos en la flota.'
-                            : 'Ningún vehículo coincide con "$_query".',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: theme.colorScheme.outline),
-                      ),
-                    );
-                  }
-                  return ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: list.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (context, i) {
-                      final v = list[i];
-                      final plate = v.plate ?? '';
-                      final selected = plate == widget.initial;
-                      return ListTile(
-                        leading: const AnimatedAppIcon(AppIcon.deliver),
-                        title: Text(
-                          plate,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        subtitle: Text(_subtitle(v)),
-                        trailing: selected
-                            ? const AnimatedAppIcon(
-                                AppIcon.check,
-                                state: AppIconState.success,
-                              )
-                            : null,
-                        onTap: () => Navigator.of(context).pop(v),
-                      );
-                    },
-                  );
-                },
-              ),
+    return Dialog.fullscreen(
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Vehículo de reparto'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancelar'),
             ),
           ],
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancelar'),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  // Sin autofocus: el teclado tapaba la lista al abrir. Se ve la
+                  // flota primero; el teclado aparece al tocar el campo.
+                  autofocus: false,
+                  textCapitalization: TextCapitalization.characters,
+                  onChanged: (v) => setState(() => _query = v),
+                  decoration: const InputDecoration(
+                    labelText: 'Buscar placa',
+                    hintText: 'Ej. 904U10',
+                    prefixIconConstraints: FieldIcon.prefixConstraints,
+                    prefixIcon: FieldIcon(icon: AppIcon.search),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                // La lista llena el alto disponible (pantalla completa): se ve
+                // toda la flota y desplaza perezoso.
+                Expanded(
+                  child: vehiclesAsync.when(
+                    loading: () => const Center(child: BrandLoader()),
+                    error: (e, _) => _Error(
+                      message: e is ApiException
+                          ? e.message
+                          : 'No se pudo cargar la flota.',
+                      onRetry: () => ref.invalidate(availableVehiclesProvider),
+                    ),
+                    data: (all) {
+                      final list = _filter(all);
+                      if (list.isEmpty) {
+                        return Center(
+                          child: Text(
+                            all.isEmpty
+                                ? 'No hay vehículos en la flota.'
+                                : 'Ningún vehículo coincide con "$_query".',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: theme.colorScheme.outline),
+                          ),
+                        );
+                      }
+                      return ListView.separated(
+                        itemCount: list.length,
+                        separatorBuilder: (_, _) => const Divider(height: 1),
+                        itemBuilder: (context, i) {
+                          final v = list[i];
+                          final plate = v.plate ?? '';
+                          final selected = plate == widget.initial;
+                          return ListTile(
+                            leading: const AnimatedAppIcon(AppIcon.deliver),
+                            title: Text(
+                              plate,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: Text(_subtitle(v)),
+                            trailing: selected
+                                ? const AnimatedAppIcon(
+                                    AppIcon.check,
+                                    state: AppIconState.success,
+                                  )
+                                : null,
+                            onTap: () => Navigator.of(context).pop(v),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-      ],
+      ),
     );
   }
 
