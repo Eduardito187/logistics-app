@@ -164,14 +164,9 @@ void main() {
       await tester.tap(find.text('Escanear producto'));
       await tester.pumpAndSettle();
       await signOnPad(tester);
-      // La foto de la entrega es obligatoria: sin ella no se registra.
-      final register = tester.widget<FilledButton>(
-        find.ancestor(
-          of: find.text('Registrar entrega'),
-          matching: find.byWidgetPredicate((w) => w is FilledButton),
-        ),
-      );
-      expect(register.onPressed, isNull);
+      // La foto de la entrega es obligatoria: el botón avisa que falta y no
+      // registra (ya no queda gris y mudo).
+      expect(find.textContaining('Falta:'), findsWidgets);
       expect(photos.enqueued, isEmpty);
       expect(queue.submissions, isEmpty);
     });
@@ -221,12 +216,8 @@ void main() {
         await tester.tap(find.text('Escanear producto'));
         await tester.pumpAndSettle();
         await signOnPad(tester);
-        // Firmado pero sin foto: la foto sigue siendo obligatoria.
-        final register = find.ancestor(
-          of: find.text('Registrar entrega'),
-          matching: find.byWidgetPredicate((w) => w is FilledButton),
-        );
-        expect(tester.widget<FilledButton>(register).onPressed, isNull);
+        // Firmado pero sin foto: el botón avisa que falta la foto, no registra.
+        expect(find.textContaining('Falta:'), findsWidgets);
         // Hasta registrar no se escribe nada en disco.
         expect(signatures.saved, isEmpty);
 

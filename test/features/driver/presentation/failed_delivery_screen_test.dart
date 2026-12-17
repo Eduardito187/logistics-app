@@ -63,7 +63,9 @@ void main() {
     expect(find.text('Producto dañado'), findsOneWidget);
     expect(find.text('Otro motivo'), findsOneWidget);
 
-    expect(_registerButton(tester).onPressed, isNull);
+    // Sin producto escaneado el botón es tocable y avisa qué falta.
+    expect(_registerButton(tester).onPressed, isNotNull);
+    expect(find.textContaining('Falta:'), findsWidgets);
   });
 
   testWidgets('al entrar calienta el GPS sin esperarlo', (tester) async {
@@ -200,8 +202,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Escanea el producto.'), findsOneWidget);
-    expect(find.text('Etiqueta no válida'), findsNothing);
-    expect(_registerButton(tester).onPressed, isNull);
+    expect(find.textContaining('No pude leer el código'), findsNothing);
+    expect(find.textContaining('Falta:'), findsWidgets);
     expect(queue.submissions, isEmpty);
   });
 
@@ -219,9 +221,9 @@ void main() {
     await tester.tap(find.text('Escanear producto'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Etiqueta no válida'), findsOneWidget);
+    expect(find.textContaining('No pude leer el código'), findsOneWidget);
     expect(find.text('Escanea el producto.'), findsOneWidget);
-    expect(_registerButton(tester).onPressed, isNull);
+    expect(find.textContaining('Falta:'), findsWidgets);
     expect(queue.submissions, isEmpty);
   });
 
@@ -261,8 +263,8 @@ void main() {
 
       // La etiqueta del texto que configuró el admin se usa de título.
       expect(find.text('¿Qué pasó?'), findsWidgets);
-      // Sin la nota, no se puede registrar.
-      expect(_registerButton(tester).onPressed, isNull);
+      // Sin la nota, el botón avisa que falta esa nota (no queda inerte).
+      expect(find.textContaining('Falta:'), findsWidgets);
 
       await tester.enterText(find.byType(TextField), 'Calle cerrada');
       await tester.pump();
@@ -308,7 +310,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('3. Foto (obligatoria)'), findsOneWidget);
-    // Con foto obligatoria y sin foto tomada, el botón queda deshabilitado.
-    expect(_registerButton(tester).onPressed, isNull);
+    // Con foto obligatoria y sin foto tomada, el botón avisa que falta la foto.
+    expect(find.textContaining('Falta:'), findsWidgets);
   });
 }

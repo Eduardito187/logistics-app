@@ -4,13 +4,18 @@ import '../../../core/api/models/shipment.dart';
 import '../../../core/auth/user_role.dart';
 import '../../../core/icons/icons.dart';
 import '../../../core/navigation/role_task.dart';
+import '../../../core/navigation/task_phase.dart';
 import 'order_preparation_screen.dart';
 import 'orders_worklist_screen.dart';
 import 'prepare_order_screen.dart';
 
-/// Tarjetas de acción del rol preparador/andén en el inicio.
+/// Tarjetas de preparación/andén en el inicio.
 /// Acción principal: la worklist de pedidos por preparar. Se conserva el
 /// ingreso/escaneo manual del número de pedido como acción secundaria.
+///
+/// El CHOFER absorbió al preparador (dic-2026): estas tareas van bajo
+/// `UserRole.driver`. No llevan `accent:true` para no competir con la acción
+/// central del chofer (entrega en curso).
 const List<RoleTask> pickingTasks = [
   RoleTask(
     id: 'picking-orders',
@@ -18,8 +23,8 @@ const List<RoleTask> pickingTasks = [
     subtitle: 'Lista de pedidos para armar y cargar',
     appIcon: AppIcon.orders,
     route: '/picking/orders',
-    roles: {UserRole.picker},
-    accent: true,
+    roles: {UserRole.driver},
+    phase: TaskPhase.prepare,
   ),
   RoleTask(
     id: 'picking-prepare',
@@ -27,7 +32,8 @@ const List<RoleTask> pickingTasks = [
     subtitle: 'Escanear o escribir el número de pedido',
     appIcon: AppIcon.scan,
     route: '/picking/prepare',
-    roles: {UserRole.picker},
+    roles: {UserRole.driver},
+    phase: TaskPhase.prepare,
   ),
 ];
 

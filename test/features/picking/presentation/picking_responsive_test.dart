@@ -270,7 +270,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Televisor 55"'), findsOneWidget); // producto del pedido
-    final button = tester.getRect(find.text('Emitir etiquetas del pedido'));
+    final button = tester.getRect(find.text('Crear etiquetas del pedido'));
     expect(button.right, lessThanOrEqualTo(screen.size.width));
   });
 }

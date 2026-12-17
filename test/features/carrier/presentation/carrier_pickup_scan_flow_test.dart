@@ -73,7 +73,12 @@ void main() {
 
     expect(find.text('Sin productos recogidos'), findsNothing);
     expect(find.text(vectorSku), findsOneWidget);
-    expect(find.textContaining(vectorUnitId), findsOneWidget);
+    // La fila muestra el código corto de la etiqueta (últimos 6), no el ULID
+    // completo (ruido para el transportista).
+    expect(
+      find.textContaining(vectorUnitId.substring(vectorUnitId.length - 6)),
+      findsOneWidget,
+    );
     expect(find.text('Enviado'), findsOneWidget);
     // La fila anima el resultado de la lectura (éxito).
     expect(

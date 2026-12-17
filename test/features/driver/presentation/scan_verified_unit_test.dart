@@ -58,7 +58,7 @@ void main() {
     final results = await _scanOnce(tester, fake);
 
     expect(results, [vectorUnitId]);
-    expect(find.text('Etiqueta no válida'), findsNothing);
+    expect(find.textContaining('No pude leer el código'), findsNothing);
     // Pide un QR con el título y la ayuda por defecto del producto.
     expect(fake.requestedTitles, ['Escanear producto']);
     expect(fake.requestedFormats.single, [
@@ -72,10 +72,10 @@ void main() {
     final results = await _scanOnce(tester, FakeCodeScanner([null]));
 
     expect(results, [null]);
-    expect(find.text('Etiqueta no válida'), findsNothing);
+    expect(find.textContaining('No pude leer el código'), findsNothing);
   });
 
-  testWidgets('firma alterada: null y aviso "Etiqueta no válida"', (
+  testWidgets('firma alterada: null y aviso de "no pude leer el código"', (
     tester,
   ) async {
     final results = await _scanOnce(
@@ -84,7 +84,7 @@ void main() {
     );
 
     expect(results, [null]);
-    expect(find.text('Etiqueta no válida'), findsOneWidget);
+    expect(find.textContaining('No pude leer el código'), findsOneWidget);
   });
 
   testWidgets('QR que no es etiqueta (con claves): null y aviso', (
@@ -93,7 +93,7 @@ void main() {
     final results = await _scanOnce(tester, FakeCodeScanner(['no-es-json']));
 
     expect(results, [null]);
-    expect(find.text('Etiqueta no válida'), findsOneWidget);
+    expect(find.textContaining('No pude leer el código'), findsOneWidget);
   });
 
   testWidgets('sin claves configuradas lee el id sin verificar la firma', (
@@ -107,7 +107,7 @@ void main() {
 
     // Sin claves no se puede verificar: el formato es válido y se acepta el id.
     expect(results, [vectorUnitId]);
-    expect(find.text('Etiqueta no válida'), findsNothing);
+    expect(find.textContaining('No pude leer el código'), findsNothing);
   });
 
   testWidgets('sin claves y QR con formato inválido: null y aviso', (
@@ -120,6 +120,6 @@ void main() {
     );
 
     expect(results, [null]);
-    expect(find.text('Etiqueta no válida'), findsOneWidget);
+    expect(find.textContaining('No pude leer el código'), findsOneWidget);
   });
 }

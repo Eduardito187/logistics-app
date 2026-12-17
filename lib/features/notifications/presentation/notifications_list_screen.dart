@@ -8,6 +8,7 @@ import '../../../core/icons/icons.dart';
 import '../../../core/layout/nav_clearance.dart';
 import '../../../core/layout/responsive_body.dart';
 import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/brand_button_spinner.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/push/push_arrived.dart';
 import '../../../core/realtime/realtime_bus.dart';
@@ -96,7 +97,9 @@ class _NotificationsListScreenState
     final limit = ref.watch(notificationsLimitProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Notificaciones')),
+      // "Avisos" (no "Notificaciones"): una sola palabra en toda la app — es la
+      // misma que la pestaña de navegación, para no confundir al usuario.
+      appBar: AppBar(title: const Text('Avisos')),
       body: ResponsiveBody(
         child: RefreshIndicator(
           onRefresh: () {
@@ -135,9 +138,9 @@ class _NotificationsListScreenState
                               hasScrollBody: false,
                               child: EmptyState(
                                 icon: AppIcon.alertsOff,
-                                title: 'Sin notificaciones',
+                                title: 'Sin avisos',
                                 message:
-                                    'No hay notificaciones en la operación '
+                                    'No hay avisos en la operación '
                                     'por ahora.',
                               ),
                             ),
@@ -230,10 +233,9 @@ class _MoreFooter extends StatelessWidget {
     return OutlinedButton.icon(
       onPressed: loading ? null : onShowMore,
       icon: loading
-          ? const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
+          ? BrandButtonSpinner(
+              size: 20,
+              color: Theme.of(context).colorScheme.primary,
             )
           : const AnimatedAppIcon(AppIcon.expandMore),
       label: const Text('Ver más notificaciones'),

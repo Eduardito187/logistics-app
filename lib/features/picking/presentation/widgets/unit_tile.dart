@@ -119,12 +119,22 @@ class UnitTile extends StatelessWidget {
                   : const StatusPill('Por preparar', icon: AppIcon.pending);
               // Angosto (teléfono chico, letra grande, columna de tablet): el
               // estado va debajo y el SKU usa todo el ancho.
+              // Con texto (no solo el ícono QR): en móvil un ícono suelto no se
+              // descubre. "Ver" + QR se lee claro y ocupa poco.
               final preview = onPreview == null
                   ? const SizedBox.shrink()
-                  : IconButton(
-                      tooltip: 'Ver etiqueta',
+                  : TextButton.icon(
                       onPressed: onPreview,
-                      icon: const AnimatedAppIcon(AppIcon.qrCode, size: 22),
+                      icon: const AnimatedAppIcon(
+                        AppIcon.qrCode,
+                        size: 20,
+                        excludeFromSemantics: true,
+                      ),
+                      label: const Text('Ver'),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        visualDensity: VisualDensity.compact,
+                      ),
                     );
               if (constraints.maxWidth < _stackBelow) {
                 return Column(

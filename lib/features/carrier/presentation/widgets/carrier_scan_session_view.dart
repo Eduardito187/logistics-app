@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 import '../../../../core/icons/icons.dart';
 import '../../../../core/layout/responsive_body.dart';
 import '../../../../core/offline/submit_outcome.dart';
-import '../../../../core/theme/code_text.dart';
 import '../../../../core/widgets/empty_state.dart';
 import 'carrier_scan_record.dart';
 import 'scan_outcome_pill.dart';
@@ -95,17 +94,23 @@ class CarrierScanSessionView extends StatelessWidget {
   }
 }
 
-/// Fila de un producto escaneado en la sesión: SKU, id del producto, hora y la
-/// pastilla del resultado del envío (lo encolado se ve como "Enviado").
+/// Fila de un producto escaneado en la sesión: producto, código corto de la
+/// etiqueta, hora y la pastilla del resultado del envío (lo encolado se ve como
+/// "Enviado").
 ///
 /// La pastilla va DEBAJO del texto (no a la derecha como en un ListTile): en un
 /// teléfono de 320 dp con letra 1.3x la pastilla a la derecha dejaba ~100 dp
-/// para el SKU y el id del producto, que se partían en muchas líneas.
+/// para el texto, que se partía en muchas líneas.
 class CarrierScanTile extends StatelessWidget {
   const CarrierScanTile({super.key, required this.record, required this.icon});
 
   final CarrierScanRecord record;
   final AppIcon icon;
+
+  /// Código corto y legible de la etiqueta (últimos 6): el id interno completo
+  /// (un ULID de 26 caracteres) es ruido para el transportista.
+  static String _shortLabel(String unitId) =>
+      unitId.length <= 8 ? unitId : '…${unitId.substring(unitId.length - 6)}';
 
   @override
   Widget build(BuildContext context) {
@@ -149,11 +154,13 @@ class CarrierScanTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  CodeText(
-                    record.unitId,
-                    maxLines: 2,
+                  Text(
+                    'Etiqueta ${_shortLabel(record.unitId)}',
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Wrap(

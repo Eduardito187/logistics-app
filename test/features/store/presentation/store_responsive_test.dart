@@ -250,13 +250,14 @@ void main() {
     _expectOnScreen(tester, screen, scan);
     expect(tester.widget<FilledButton>(scan).onPressed, isNotNull);
 
-    // Los pasos (firma, foto, documento) y la lista se alcanzan scrolleando.
+    // La lista de productos es el paso 1 (arriba); los pasos de firma y foto se
+    // alcanzan scrolleando.
     await tester.scrollUntilVisible(
-      find.text('4 · Productos del pedido'),
+      find.text('1 · Productos del pedido'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('4 · Productos del pedido'), findsOneWidget);
+    expect(find.text('1 · Productos del pedido'), findsOneWidget);
   });
 }
 

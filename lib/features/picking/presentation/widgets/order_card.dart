@@ -6,7 +6,7 @@ import '../../../../core/icons/icons.dart';
 import '../../../../core/widgets/section_card.dart';
 import 'shipment_status_pill.dart';
 
-/// Tarjeta de un pedido a preparar: nº de pedido, cliente, cantidad de paquetes
+/// Tarjeta de un pedido a preparar: nº de pedido, cliente, cantidad de productos
 /// y estado. Al tocarla abre la preparación reutilizando la navegación actual.
 class OrderCard extends StatelessWidget {
   const OrderCard({super.key, required this.shipment});
@@ -47,7 +47,9 @@ class OrderCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    packageCount == 1 ? '1 paquete' : '$packageCount paquetes',
+                    packageCount == 1
+                        ? '1 producto'
+                        : '$packageCount productos',
                     style: theme.textTheme.bodySmall,
                   ),
                   const SizedBox(height: 8),

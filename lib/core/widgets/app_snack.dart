@@ -18,8 +18,9 @@ import '../theme/app_colors.dart';
 /// flujos de escaneo seguidos (antes 4 s, el default de Flutter).
 const Duration kShortSnackDuration = Duration(seconds: 2);
 
-/// Los errores duran más: hay que leerlos.
-const Duration kErrorSnackDuration = Duration(seconds: 4);
+/// Los errores duran más: hay que leerlos. 6 s porque un lector mayor (el
+/// personal de campo) no alcanza a leer un error en 4 s, sobre todo los largos.
+const Duration kErrorSnackDuration = Duration(seconds: 6);
 
 /// Margen inferior del aviso flotante cuando la pantalla tiene un botón de
 /// acción fijo al pie (escanear, registrar): el aviso flota ENCIMA del botón y

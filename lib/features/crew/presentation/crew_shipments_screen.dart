@@ -7,6 +7,7 @@ import '../../../core/api/export.dart';
 import '../../../core/icons/icons.dart';
 import '../../../core/layout/nav_clearance.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/widgets/brand_loader.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../driver/presentation/controllers/driver_controllers.dart';
@@ -51,7 +52,7 @@ class CrewShipmentsScreen extends ConsumerWidget {
       ),
       body: crewAsync.when(
         skipLoadingOnReload: true,
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: BrandLoader()),
         // Un 404 es el caso NORMAL "no me asignaron a ningún camión": se muestra
         // un vacío amable, no un error rojo. Cualquier otro fallo (red, 5xx) sí
         // ofrece reintentar.
@@ -105,7 +106,7 @@ class _CrewRouteBody extends ConsumerWidget {
             onRefresh: () async => ref.invalidate(driverRouteProvider),
             child: routeAsync.when(
               skipLoadingOnReload: true,
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(child: BrandLoader()),
               error: (error, _) => _RouteError(
                 date: date,
                 onRetry: () => ref.invalidate(driverRouteProvider),

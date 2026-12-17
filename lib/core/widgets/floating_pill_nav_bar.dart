@@ -20,11 +20,16 @@ class FloatingPillNavBar extends StatelessWidget {
     required this.onTap,
     required this.centerLabel,
     required this.centerIcon,
+    this.alertsBadgeCount = 0,
     super.key,
   });
 
   /// Las cuatro pestañas laterales, en orden: Inicio, Tareas, Avisos, Perfil.
   final List<NavTab> sideTabs;
+
+  /// Avisos sin leer: si es > 0, la pestaña "Avisos" muestra un punto rojo con
+  /// el número, así el usuario ve que hay algo sin entrar a la pestaña.
+  final int alertsBadgeCount;
 
   /// Índice activo 0..4 (2 = pestaña central).
   final int currentIndex;
@@ -95,6 +100,7 @@ class FloatingPillNavBar extends StatelessWidget {
                             tab: sideTabs[2],
                             selected: currentIndex == 3,
                             onTap: () => onTap(3),
+                            badgeCount: alertsBadgeCount,
                           ),
                           _NavItem(
                             tab: sideTabs[3],
@@ -133,11 +139,15 @@ class _NavItem extends StatefulWidget {
     required this.tab,
     required this.selected,
     required this.onTap,
+    this.badgeCount = 0,
   });
 
   final NavTab tab;
   final bool selected;
   final VoidCallback onTap;
+
+  /// Contador que se dibuja como punto rojo sobre el ícono (0 = sin punto).
+  final int badgeCount;
 
   @override
   State<_NavItem> createState() => _NavItemState();
@@ -180,42 +190,28 @@ class _NavItemState extends State<_NavItem>
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            AnimatedBuilder(
-              animation: _pop,
-              builder: (context, child) {
-                // Pico triangular suave: 0 → 1 → 0 escalado a +22 %.
-                final lift = 1 - (2 * _pop.value - 1).abs();
-                return Transform.scale(scale: 1 + 0.22 * lift, child: child);
-              },
-              child: InkResponse(
-                onTap: _handleTap,
-                radius: 24,
-                containedInkWell: false,
-                highlightShape: BoxShape.circle,
-                customBorder: const CircleBorder(),
-                child: AnimatedContainer(
-                  duration: duration,
-                  curve: Curves.easeOut,
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? activeColor.withValues(alpha: 0.14)
-                        : Colors.transparent,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  // Ícono DisTrack animado: al seleccionarse se dibuja y rellena
-                  // con su metáfora (techo, celdas, campana, persona).
-                  child: AnimatedAppIcon(
-                    widget.tab.appIcon,
-                    state: selected ? AppIconState.active : AppIconState.idle,
-                    size: 22,
-                    color: selected ? activeColor : muted,
-                    excludeFromSemantics: true,
-                  ),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                AnimatedBuilder(
+                  animation: _pop,
+                  builder: (context, child) {
+                    // Pico triangular suave: 0 → 1 → 0 escalado a +22 %.
+                    final lift = 1 - (2 * _pop.value - 1).abs();
+                    return Transform.scale(
+                      scale: 1 + 0.22 * lift,
+                      child: child,
+                    );
+                  },
+                  child: _icon(theme, selected, muted, activeColor, duration),
                 ),
-              ),
+                if (widget.badgeCount > 0)
+                  Positioned(
+                    right: -3,
+                    top: -3,
+                    child: _NavBadge(count: widget.badgeCount),
+                  ),
+              ],
             ),
             const SizedBox(height: 2),
             FittedBox(
@@ -230,6 +226,82 @@ class _NavItemState extends State<_NavItem>
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// El círculo con el ícono animado (sin el badge ni la etiqueta).
+  Widget _icon(
+    ThemeData theme,
+    bool selected,
+    Color muted,
+    Color activeColor,
+    Duration duration,
+  ) {
+    return InkResponse(
+      onTap: _handleTap,
+      radius: 24,
+      containedInkWell: false,
+      highlightShape: BoxShape.circle,
+      customBorder: const CircleBorder(),
+      child: AnimatedContainer(
+        duration: duration,
+        curve: Curves.easeOut,
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: selected
+              ? activeColor.withValues(alpha: 0.14)
+              : Colors.transparent,
+          shape: BoxShape.circle,
+        ),
+        alignment: Alignment.center,
+        // Ícono DisTrack animado: al seleccionarse se dibuja y rellena
+        // con su metáfora (techo, celdas, campana, persona).
+        child: AnimatedAppIcon(
+          widget.tab.appIcon,
+          state: selected ? AppIconState.active : AppIconState.idle,
+          size: 22,
+          color: selected ? activeColor : muted,
+          excludeFromSemantics: true,
+        ),
+      ),
+    );
+  }
+}
+
+/// Punto rojo con el número de avisos sin leer, sobre el ícono de la pestaña.
+class _NavBadge extends StatelessWidget {
+  const _NavBadge({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final text = count > 9 ? '9+' : '$count';
+    return Container(
+      constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: BoxDecoration(
+        color: AppColors.brand,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: theme.brightness == Brightness.dark
+              ? AppColors.nightSurfaceHigh
+              : Colors.white,
+          width: 2,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
+          height: 1,
         ),
       ),
     );
@@ -254,64 +326,97 @@ class _CenterButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Semantics(
       button: true,
       selected: selected,
       label: label,
-      child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: selected
-              ? AppColors.brand.withValues(alpha: 0.18)
-              : Colors.transparent,
-        ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppColors.brand, AppColors.brandDark],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: selected
+                  ? AppColors.brand.withValues(alpha: 0.18)
+                  : Colors.transparent,
             ),
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.brand.withValues(alpha: 0.40),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [AppColors.brand, AppColors.brandDark],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.brand.withValues(alpha: 0.40),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            shape: const CircleBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              customBorder: const CircleBorder(),
-              child: SizedBox(
-                width: 56,
-                height: 56,
-                // Acción estrella del rol: respira en reposo (invita al toque)
-                // y ejecuta su metáfora al seleccionarse.
-                child: Center(
-                  child: AnimatedAppIcon(
-                    icon,
-                    state: selected ? AppIconState.active : AppIconState.idle,
-                    size: 28,
-                    color: Colors.white,
-                    // Sobre el rojo del botón, el resalte al tocar es ÁMBAR (no
-                    // Noche/negro: en tema oscuro el negro hacía desaparecer el
-                    // ícono a mitad de la animación).
-                    highlightColor: AppColors.accent,
-                    ambient: true,
-                    excludeFromSemantics: true,
+              child: Material(
+                type: MaterialType.transparency,
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: onTap,
+                  customBorder: const CircleBorder(),
+                  child: SizedBox(
+                    width: 56,
+                    height: 56,
+                    // Acción estrella del rol: respira en reposo (invita al
+                    // toque) y ejecuta su metáfora al seleccionarse.
+                    child: Center(
+                      child: AnimatedAppIcon(
+                        icon,
+                        state: selected
+                            ? AppIconState.active
+                            : AppIconState.idle,
+                        size: 28,
+                        color: Colors.white,
+                        // Sobre el rojo del botón, el resalte al tocar es ÁMBAR
+                        // (no Noche/negro: en tema oscuro el negro hacía
+                        // desaparecer el ícono a mitad de la animación).
+                        highlightColor: AppColors.accent,
+                        ambient: true,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
+          const SizedBox(height: 2),
+          // Etiqueta bajo el botón: la gente no-técnica necesita saber qué hace
+          // la acción estrella (antes era un círculo rojo sin palabra). Se toca
+          // también desde el texto.
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            // Ancho acotado al del botón: una etiqueta larga ("Entrega en
+            // curso") se encoge con FittedBox en vez de pisar las pestañas
+            // vecinas (Tareas / Avisos).
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 88),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: AppColors.brand,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

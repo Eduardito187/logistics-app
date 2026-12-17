@@ -9,6 +9,7 @@ import '../../../core/location/location_service.dart';
 import '../../../core/offline/offline_queue.dart';
 import '../../../core/offline/submit_feedback.dart';
 import '../../../core/widgets/app_snack.dart';
+import '../../../core/widgets/primary_action_footer.dart';
 import '../domain/usecases/report_delivery_issue.dart';
 
 /// Etiqueta en español de cada tipo de inconveniente.
@@ -50,8 +51,24 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Qué falta para enviar, en lenguaje simple. El botón NUNCA queda gris y
+    // mudo: si falta algo, al tocarlo se avisa qué (lo maneja PrimaryActionFooter).
+    final missing = <String>[
+      if (_type == null) 'elegí el tipo de inconveniente',
+      if (_noteRequired && _note.text.trim().isEmpty) 'contanos qué pasa',
+    ];
+    final missingText = missing.isEmpty
+        ? null
+        : 'Falta: ${missing.join(' y ')}.';
     return Scaffold(
       appBar: AppBar(title: const Text('Reportar un inconveniente')),
+      bottomNavigationBar: PrimaryActionFooter(
+        label: 'Enviar reporte',
+        icon: AppIcon.send,
+        busy: _busy,
+        missingText: missingText,
+        onPressed: _submit,
+      ),
       body: ResponsiveBody(
         maxWidth: AppBreakpoints.maxFormWidth,
         child: ListView(
@@ -87,31 +104,23 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
               ),
               onChanged: (_) => setState(() {}),
             ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: _canSubmit ? _submit : null,
-              icon: AnimatedAppIcon(
-                AppIcon.send,
-                state: _busy ? AppIconState.loading : AppIconState.idle,
-              ),
-              label: const Text('Enviar reporte'),
-            ),
+            // El botón de enviar vive en el bottomNavigationBar (pie fijo).
+            const SizedBox(height: 8),
           ],
         ),
       ),
     );
   }
 
-  bool get _canSubmit =>
-      !_busy &&
-      _type != null &&
-      (!_noteRequired || _note.text.trim().isNotEmpty);
-
   Future<void> _submit() async {
     final type = _type;
     if (type == null) return;
     if (_noteRequired && _note.text.trim().isEmpty) {
-      showErrorSnack(context, 'Contanos qué pasa.');
+      showErrorSnack(
+        context,
+        'Contanos qué pasa.',
+        bottomClearance: kBottomActionClearance,
+      );
       return;
     }
     setState(() => _busy = true);
@@ -133,7 +142,11 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
             label: 'Inconveniente · parada ${widget.stop.sequence}',
           );
       if (!mounted) return;
-      showSubmitOutcome(context, outcome);
+      showSubmitOutcome(
+        context,
+        outcome,
+        bottomClearance: kBottomActionClearance,
+      );
       if (outcome != SubmitOutcome.failed) Navigator.of(context).pop();
     } finally {
       // Garantiza liberar el botón aunque algo falle (coherente con las demás

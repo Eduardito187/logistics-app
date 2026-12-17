@@ -61,6 +61,9 @@ void main() {
   test('cada ruta de widget existe y es una tarea del rol', () {
     final paths = _goRoutePaths();
     for (final role in UserRole.values) {
+      // Preparador y tripulante quedaron absorbidos en el chofer: no inician
+      // sesión, así que su config de widgets (si existe) nunca se usa.
+      if (UserRole.absorbedRoleKeys.contains(role.backendKey)) continue;
       final taskRoutes = {
         for (final t in tasks)
           if (t.visibleFor(role)) t.route,
@@ -119,10 +122,18 @@ void main() {
       );
     });
 
-    test('preparador: "Escanear" del widget abre ingresar pedido', () {
+    test('chofer: "Escanear" del widget abre la carga del camión', () {
+      // El preparador quedó absorbido en el chofer: el escaneo rápido del
+      // widget es el del chofer (carga del camión).
+      controller.onSession(const Session(userName: 'd', role: UserRole.driver));
+      controller.onLaunch('/driver/load');
+      expect(navigated, ['/driver/load']);
+    });
+
+    test('preparador absorbido: su ruta de preparar ya no navega', () {
       controller.onSession(const Session(userName: 'p', role: UserRole.picker));
       controller.onLaunch('/picking/prepare');
-      expect(navigated, ['/picking/prepare']);
+      expect(navigated, isEmpty);
     });
 
     test('supervisor: el widget abre el tablero', () {
