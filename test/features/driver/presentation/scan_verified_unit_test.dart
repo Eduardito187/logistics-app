@@ -84,7 +84,7 @@ void main() {
     );
 
     expect(results, [null]);
-    expect(find.text('Etiqueta no válida'), findsOneWidget);
+    expect(find.textContaining('No pude leer el código'), findsOneWidget);
   });
 
   testWidgets('QR que no es etiqueta (con claves): null y aviso', (
@@ -93,7 +93,7 @@ void main() {
     final results = await _scanOnce(tester, FakeCodeScanner(['no-es-json']));
 
     expect(results, [null]);
-    expect(find.text('Etiqueta no válida'), findsOneWidget);
+    expect(find.textContaining('No pude leer el código'), findsOneWidget);
   });
 
   testWidgets('sin claves configuradas lee el id sin verificar la firma', (
@@ -120,6 +120,6 @@ void main() {
     );
 
     expect(results, [null]);
-    expect(find.text('Etiqueta no válida'), findsOneWidget);
+    expect(find.textContaining('No pude leer el código'), findsOneWidget);
   });
 }

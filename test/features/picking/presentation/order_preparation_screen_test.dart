@@ -392,12 +392,13 @@ void main() {
     await tester.tap(find.text('Marcar como preparadas'));
     await tester.pumpAndSettle();
 
-    // Acción limitada: avisa y NO marca nada.
+    // Acción limitada: avisa (el aviso puede verse sobre el asistente de
+    // asignación, que se abre a pantalla completa) y NO marca nada.
     expect(
       find.text('Asigná el vehículo antes de marcar como preparadas.'),
-      findsOneWidget,
+      findsWidgets,
     );
-    expect(find.text('0/2'), findsOneWidget);
+    expect(find.text('0/2'), findsWidgets);
   });
 
   testWidgets('con vehículo asignado, el botón marca TODAS como preparadas', (

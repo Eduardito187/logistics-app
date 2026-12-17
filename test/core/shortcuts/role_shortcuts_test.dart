@@ -40,7 +40,9 @@ void main() {
   });
 
   test('cada rol recibe SOLO sus accesos', () {
-    expect(routesFor(UserRole.picker), ['/picking/orders', '/picking/prepare']);
+    // El preparador quedó absorbido en el chofer: no inicia sesión ni tiene
+    // accesos directos propios (preparar ahora es del chofer).
+    expect(routesFor(UserRole.picker), isEmpty);
     expect(routesFor(UserRole.store), ['/store/pickup']);
     expect(routesFor(UserRole.carrier), [
       '/carrier/pickup',
@@ -48,7 +50,7 @@ void main() {
     ]);
     expect(routesFor(UserRole.supervisor).first, '/supervisor/fleet');
     expect(
-      routesFor(UserRole.picker).any((r) => r.startsWith('/driver')),
+      routesFor(UserRole.driver).any((r) => r.startsWith('/carrier')),
       isFalse,
     );
   });

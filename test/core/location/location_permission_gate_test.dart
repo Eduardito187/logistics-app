@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:logistics_app/core/location/location_permission_gate.dart';
 import 'package:logistics_app/core/location/location_required_view.dart';
 import 'package:logistics_app/core/location/location_service.dart';
+import 'package:logistics_app/core/widgets/brand_loader.dart';
 import 'package:permission_handler_platform_interface/permission_handler_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -61,8 +62,8 @@ void main() {
     final fake = _FakeLocationService()..completer = Completer<bool>();
     await _pumpGate(tester, fake);
 
-    // Aún sin resolver el permiso: spinner y nada de contenido.
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    // Aún sin resolver el permiso: loader de marca y nada de contenido.
+    expect(find.byType(BrandLoader), findsOneWidget);
     expect(find.text('CONTENIDO'), findsNothing);
 
     fake.completer!.complete(true);
@@ -155,7 +156,7 @@ void main() {
       // contenido (sin spinner) y no se llama a la plataforma.
       await tester.pumpWidget(gate('PANTALLA 2'));
       expect(find.text('PANTALLA 2'), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(BrandLoader), findsNothing);
       expect(fake.calls, 1);
     },
   );
