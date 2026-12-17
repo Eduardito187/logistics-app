@@ -52,7 +52,7 @@ void main() {
       ];
     await _pump(tester, repo);
 
-    expect(find.text('Notificaciones'), findsOneWidget); // AppBar
+    expect(find.text('Avisos'), findsOneWidget); // AppBar
     expect(find.byType(PushStatusCard), findsOneWidget);
     expect(find.byType(NotificationTile), findsNWidgets(2));
     expect(find.text('En ruta'), findsOneWidget);
@@ -63,9 +63,9 @@ void main() {
     final repo = FakeNotificationsRepository()..items = const [];
     await _pump(tester, repo);
 
-    expect(find.text('Sin notificaciones'), findsOneWidget);
+    expect(find.text('Sin avisos'), findsOneWidget);
     expect(
-      find.text('No hay notificaciones en la operación por ahora.'),
+      find.text('No hay avisos en la operación por ahora.'),
       findsOneWidget,
     );
     // La tarjeta de push sigue visible aunque no haya notificaciones.

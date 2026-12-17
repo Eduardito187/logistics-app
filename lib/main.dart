@@ -25,6 +25,7 @@ import 'core/performance/device_memory.dart';
 import 'core/performance/memory_pressure.dart';
 import 'core/remote_config/remote_config_controller.dart';
 import 'core/theme/high_contrast.dart';
+import 'core/theme/theme_preference.dart';
 import 'core/version/app_build_info.dart';
 
 Future<void> main() async {
@@ -89,10 +90,11 @@ Future<void> main() async {
   // ms en gama baja): versión instalada (X-App-Version), identificador de
   // dispositivo (va en cada escaneo y en el Bearer) y la preferencia de alto
   // contraste (el primer cuadro sale con el tema correcto, sin parpadeo).
-  final (_, deviceId, _) = await (
+  final (_, deviceId, _, _) = await (
     container.read(appBuildInfoProvider.notifier).ensureLoaded(),
     container.read(tokenStoreProvider).deviceId(),
     container.read(highContrastProvider.notifier).ensureLoaded(),
+    container.read(themeModeProvider.notifier).ensureLoaded(),
   ).wait;
   container.read(authHeadersProvider.notifier).setDeviceId(deviceId);
 

@@ -8,6 +8,7 @@ import '../../../core/layout/responsive_body.dart';
 import '../../../core/offline/offline_queue.dart';
 import '../../../core/offline/submit_feedback.dart';
 import '../../../core/widgets/app_snack.dart';
+import '../../../core/widgets/primary_action_footer.dart';
 import '../../../core/widgets/section_card.dart';
 import 'driver_common.dart';
 
@@ -52,31 +53,24 @@ class _ResolveFailureScreenState extends ConsumerState<ResolveFailureScreen> {
   @override
   Widget build(BuildContext context) {
     final needsDate = _selected == FailureResolution.reschedule;
-    final dateOk = !needsDate || _targetDate != null;
-    final ready = _selected != null && dateOk;
+    // Qué falta para registrar, en lenguaje simple. El botón NUNCA queda gris y
+    // mudo: si falta algo, al tocarlo se avisa qué (lo maneja PrimaryActionFooter).
+    final missing = <String>[
+      if (_selected == null) 'elegí qué hacer con el pedido',
+      if (needsDate && _targetDate == null) 'elegí la nueva fecha',
+    ];
+    final missingText = missing.isEmpty
+        ? null
+        : 'Falta: ${missing.join(' y ')}.';
 
     return Scaffold(
       appBar: AppBar(title: const Text('Resolver no-entrega')),
-      bottomNavigationBar: Material(
-        elevation: 8,
-        color: Theme.of(context).colorScheme.surface,
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-            child: SizedBox(
-              height: 56,
-              child: FilledButton.icon(
-                onPressed: ready && !_busy ? _register : null,
-                icon: AnimatedAppIcon(
-                  AppIcon.success,
-                  state: _busy ? AppIconState.loading : AppIconState.idle,
-                ),
-                label: const Text('Registrar resolución'),
-              ),
-            ),
-          ),
-        ),
+      bottomNavigationBar: PrimaryActionFooter(
+        label: 'Registrar resolución',
+        icon: AppIcon.success,
+        busy: _busy,
+        missingText: missingText,
+        onPressed: _register,
       ),
       body: ResponsiveBody(
         maxWidth: AppBreakpoints.maxFormWidth,
@@ -151,7 +145,11 @@ class _ResolveFailureScreenState extends ConsumerState<ResolveFailureScreen> {
     final resolution = _selected;
     if (resolution == null) return;
     if (resolution == FailureResolution.reschedule && _targetDate == null) {
-      showInfoSnack(context, 'Elegí la fecha para reprogramar.');
+      showInfoSnack(
+        context,
+        'Elegí la fecha para reprogramar.',
+        bottomClearance: kBottomActionClearance,
+      );
       return;
     }
     setState(() => _busy = true);
@@ -170,7 +168,11 @@ class _ResolveFailureScreenState extends ConsumerState<ResolveFailureScreen> {
             label: 'Resolución · ${resolution.label}',
           );
       if (!mounted) return;
-      showSubmitOutcome(context, outcome);
+      showSubmitOutcome(
+        context,
+        outcome,
+        bottomClearance: kBottomActionClearance,
+      );
       if (outcome != SubmitOutcome.failed) Navigator.of(context).pop();
     } finally {
       if (mounted) setState(() => _busy = false);

@@ -446,13 +446,30 @@ class _ArrivalButtonState extends ConsumerState<_ArrivalButton> {
         ],
       );
     }
-    return OutlinedButton.icon(
-      onPressed: _busy ? null : _report,
-      icon: AnimatedAppIcon(
-        AppIcon.place,
-        state: _busy ? AppIconState.loading : AppIconState.idle,
-      ),
-      label: const Text('Llegué'),
+    final theme = Theme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OutlinedButton.icon(
+          onPressed: _busy ? null : _report,
+          icon: AnimatedAppIcon(
+            AppIcon.place,
+            state: _busy ? AppIconState.loading : AppIconState.idle,
+          ),
+          label: const Text('Llegué'),
+        ),
+        const SizedBox(height: 4),
+        // El mapa ya marca la llegada solo (geocerca); este botón es el respaldo
+        // manual. El subtítulo evita la duda de "¿tengo que tocarlo siempre?".
+        Text(
+          'Solo si el mapa no detectó tu llegada.',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+          ),
+        ),
+      ],
     );
   }
 

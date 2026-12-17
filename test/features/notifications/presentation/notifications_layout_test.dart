@@ -100,11 +100,11 @@ void main() {
 
     // El estado vacío se alcanza desplazando (en teléfono chico no entra).
     await tester.scrollUntilVisible(
-      find.text('Sin notificaciones'),
+      find.text('Sin avisos'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Sin notificaciones'), findsOneWidget);
+    expect(find.text('Sin avisos'), findsOneWidget);
   });
 
   testOnScreens('tarjeta de push "No disponible" (1.3x)', (

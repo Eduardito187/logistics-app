@@ -14,6 +14,7 @@ import '../../../core/icons/icons.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/app_snack.dart';
+import '../../../core/widgets/primary_action_footer.dart';
 import '../domain/entities/login_result.dart';
 import 'controllers/biometric_offer_controller.dart';
 import 'controllers/login_controller.dart';
@@ -225,6 +226,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
         return;
       }
+      // 401 en el login = credenciales malas. El `detail` del backend puede no
+      // venir y el mensaje caería a "Sesión no válida" (confuso al ingresar):
+      // acá se fuerza un texto claro y accionable para el usuario no-técnico.
+      if (_isInvalidCredentials(error)) {
+        showErrorSnack(context, 'Usuario o contraseña incorrectos.');
+        return;
+      }
       showErrorSnack(context, error);
     });
 
@@ -315,26 +323,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 28),
-                      FilledButton(
-                        onPressed: isLoading ? null : _onSignInPressed,
-                        // Al enviar, el botón muestra el ícono de marca
-                        // "sincronizando" en loop (animación DisTrack) en vez
-                        // del spinner gris plano.
-                        child: isLoading
-                            ? const SizedBox(
-                                height: 24,
-                                width: 24,
-                                child: AnimatedAppIcon(
-                                  AppIcon.syncing,
-                                  state: AppIconState.loading,
-                                  size: 22,
-                                  color: Colors.white,
-                                  excludeFromSemantics: true,
-                                ),
-                              )
-                            : const Text('Ingresar'),
-                      ),
                       const SizedBox(height: 8),
                       TextButton(
                         onPressed: isLoading
@@ -349,6 +337,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ],
         ),
+      ),
+      // Botón principal fijo al pie: nunca queda tapado por el teclado. El
+      // spinner de marca ("sincronizando") reemplaza al CircularProgressIndicator
+      // gris mientras ingresa.
+      bottomNavigationBar: PrimaryActionFooter(
+        label: 'Ingresar',
+        showIcon: false,
+        busy: isLoading,
+        onPressed: _onSignInPressed,
       ),
     );
   }

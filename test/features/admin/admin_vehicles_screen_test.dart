@@ -170,6 +170,9 @@ void main() {
       findButtonWithText<FilledButton>('Mandar a mantenimiento'),
     );
     await tester.pumpAndSettle();
+    // Confirmación antes de sacar el camión de servicio.
+    await tester.tap(find.text('Sí, mandar'));
+    await tester.pumpAndSettle();
 
     expect(fake.sent.single.id, 'v1');
     expect(fake.sent.single.type, MaintenanceType.preventive);

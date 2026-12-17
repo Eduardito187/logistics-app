@@ -191,7 +191,9 @@ class _RemainingRow extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  'Fuera de ruta',
+                  // Antes "Fuera de ruta" (sonaba a error/culpa del chofer);
+                  // el sistema está recalculando, no el chofer equivocándose.
+                  'Reacomodando ruta…',
                   style: theme.textTheme.labelLarge?.copyWith(
                     color: AppColors.hcWarning,
                     fontWeight: FontWeight.w700,

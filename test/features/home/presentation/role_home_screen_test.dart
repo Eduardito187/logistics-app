@@ -178,13 +178,28 @@ void main() {
     }
   });
 
-  testWidgets('tocar "Cerrar sesión" limpia la sesión', (tester) async {
+  testWidgets('tocar "Cerrar sesión" pide confirmación y recién ahí sale', (
+    tester,
+  ) async {
     final container = _session(UserRole.picker);
     await _pump(tester, container);
 
+    // Toca el ícono: NO cierra solo, abre el diálogo de confirmación.
     await tester.tap(find.byTooltip('Cerrar sesión'));
     await tester.pumpAndSettle();
+    expect(find.text('¿Cerrar sesión?'), findsOneWidget);
+    expect(container.read(sessionProvider), isNotNull);
 
+    // Cancelar deja la sesión intacta.
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(container.read(sessionProvider), isNotNull);
+
+    // Confirmar sí cierra la sesión.
+    await tester.tap(find.byTooltip('Cerrar sesión'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cerrar sesión'));
+    await tester.pumpAndSettle();
     expect(container.read(sessionProvider), isNull);
   });
 }

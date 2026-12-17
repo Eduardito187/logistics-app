@@ -69,9 +69,9 @@ Future<void> _pump(
 }
 
 void main() {
-  test('es tarea del preparador, supervisor y admin', () {
+  test('es tarea del chofer (absorbió al preparador), supervisor y admin', () {
     expect(warehouseTasks.single.roles, {
-      UserRole.picker,
+      UserRole.driver,
       UserRole.supervisor,
       UserRole.admin,
     });

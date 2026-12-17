@@ -36,7 +36,8 @@ class ApiException implements Exception {
 
   /// El `code` TAL CUAL llegó, en texto. Sirve para ramificar por códigos de
   /// dominio que todavía no están en el enum `ProblemCode` (caen en `$unknown`
-  /// hasta regenerar el cliente), p. ej. `out_of_scope_assignment`.
+  /// hasta regenerar el cliente); también se compara acá como respaldo cuando
+  /// el valor SÍ está en el enum pero queremos no depender de la regeneración.
   final String? rawCode;
 
   /// Errores de validación por campo (422), `{campo: [mensajes]}`.
@@ -69,7 +70,22 @@ class ApiException implements Exception {
   /// El backend rechazó la acción porque el usuario no es de esa asignación
   /// (p. ej. un chofer pidió un camión que hoy no es suyo):
   /// `code: out_of_scope_assignment` en un 403.
-  bool get isOutOfScopeAssignment => rawCode == 'out_of_scope_assignment';
+  bool get isOutOfScopeAssignment =>
+      rawCode == 'out_of_scope_assignment' ||
+      code == ProblemCode.outOfScopeAssignment;
+
+  /// 403 de ALCANCE del backend (`out_of_scope_city|node|assignment`): el
+  /// envío/pedido EXISTE pero no es de la ciudad, tienda/nodo o asignación del
+  /// usuario autenticado. El alcance lo deriva el servidor del token (la app no
+  /// manda ningún header). NO es sesión caída (no desloguea) ni un error
+  /// genérico: es un estado de negocio ESPERADO. La UI oculta/deshabilita la
+  /// ficha fuera de alcance y muestra el motivo (ya viene en español en
+  /// `detail`/`error.message`); reintentar no lo arregla. Ver `AsyncValueView`.
+  bool get isOutOfScope =>
+      (rawCode != null && rawCode!.startsWith('out_of_scope_')) ||
+      code == ProblemCode.outOfScopeCity ||
+      code == ProblemCode.outOfScopeNode ||
+      code == ProblemCode.outOfScopeAssignment;
 
   bool get isNotFound => status == 404 || code == ProblemCode.notFound;
   bool get isRateLimited => status == 429 || code == ProblemCode.rateLimited;
@@ -87,6 +103,13 @@ class ApiException implements Exception {
       // Chofer pidiendo un camión que hoy no es suyo (o sin camión del día).
       return 'Este camión no es tuyo hoy. Pedile al supervisor que te asigne '
           'uno.';
+    }
+    if (isOutOfScope) {
+      // Alcance de ciudad o tienda/nodo: el backend ya manda el motivo en
+      // español ("El envío está fuera de tu alcance (ciudad).") → se muestra
+      // tal cual. Respaldo claro por si no viniera el detalle.
+      if (detail != null && detail!.isNotEmpty) return detail!;
+      return 'Este envío no está en tu ciudad o ruta asignada.';
     }
     if (isForbidden) {
       return 'No tenés permiso para esta acción.';

@@ -16,6 +16,7 @@ import '../../../core/offline/offline_queue.dart';
 import '../../../core/offline/submit_feedback.dart';
 import '../../../core/text/order_reference.dart';
 import '../../../core/scanning/scanner_screen.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_snack.dart';
 import '../../../core/widgets/section_card.dart';
 import '../domain/store_stop.dart';
@@ -88,7 +89,16 @@ class _StoreDropScreenState extends ConsumerState<StoreDropScreen> {
     final declared = _missingReason != null && missing.isNotEmpty;
     final complete =
         _unitIds.isNotEmpty && (total == null || reachedTotal || declared);
-    final ready = complete && _photo != null;
+    // Qué falta, en lenguaje simple (nombre propio para no chocar con `missing`,
+    // que acá son los ids de productos sin escanear). El botón nunca queda gris
+    // y mudo: si falta algo, al tocarlo se avisa qué.
+    final missingSteps = <String>[
+      if (!complete) 'escaneá los productos',
+      if (_photo == null) 'la foto de entrega',
+    ];
+    final missingStepsText = missingSteps.isEmpty
+        ? null
+        : 'Falta: ${missingSteps.join(', ')}.';
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Entregar en tienda')),
@@ -173,10 +183,29 @@ class _StoreDropScreenState extends ConsumerState<StoreDropScreen> {
               ),
             ),
             const SizedBox(height: 24),
+            if (missingStepsText != null) ...[
+              Text(
+                missingStepsText,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: AppColors.warning,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             SizedBox(
               height: 56,
               child: FilledButton.icon(
-                onPressed: ready && !_busy ? _register : null,
+                onPressed: _busy
+                    ? null
+                    : () {
+                        if (missingStepsText != null) {
+                          showInfoSnack(context, missingStepsText);
+                          return;
+                        }
+                        _register();
+                      },
                 icon: AnimatedAppIcon(
                   AppIcon.success,
                   state: _busy ? AppIconState.loading : AppIconState.idle,
@@ -243,7 +272,7 @@ class _StoreDropScreenState extends ConsumerState<StoreDropScreen> {
     final qr = await scanCode(
       context,
       title: 'Escanear producto',
-      helper: 'Apunta al QR del producto',
+      helper: 'Apuntá a la etiqueta del producto',
       formats: kLabelScanFormats,
     );
     if (qr == null || !mounted) return;
@@ -256,7 +285,10 @@ class _StoreDropScreenState extends ConsumerState<StoreDropScreen> {
     final unitId = await verifyUnitLabel(ref, qr);
     if (!mounted) return;
     if (unitId == null) {
-      showInfoSnack(context, 'Etiqueta no válida');
+      showInfoSnack(
+        context,
+        'No pude leer el código. Acercá más el teléfono e intentá otra vez.',
+      );
       return;
     }
     if (_unitIds.contains(unitId)) {

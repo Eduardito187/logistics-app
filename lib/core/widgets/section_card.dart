@@ -21,42 +21,43 @@ class SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: padding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (title != null) ...[
-                Row(
-                  children: [
-                    Expanded(
-                      // Encabezado: el lector de pantalla permite saltar de
-                      // sección en sección.
-                      child: Semantics(
-                        container: true,
-                        header: true,
-                        child: Text(
-                          title!,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+    final content = Padding(
+      padding: padding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title != null) ...[
+            Row(
+              children: [
+                Expanded(
+                  // Encabezado: el lector de pantalla permite saltar de
+                  // sección en sección.
+                  child: Semantics(
+                    container: true,
+                    header: true,
+                    child: Text(
+                      title!,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    ?trailing,
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 12),
+                ?trailing,
               ],
-              child,
-            ],
-          ),
-        ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          child,
+        ],
       ),
+    );
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      // Solo es un InkWell (con onda al tocar y rol interactivo para el lector
+      // de pantalla) cuando REALMENTE hace algo al tocarlo. Sin onTap, una
+      // tarjeta informativa no debe parecer un botón.
+      child: onTap == null ? content : InkWell(onTap: onTap, child: content),
     );
   }
 }

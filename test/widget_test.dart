@@ -81,6 +81,9 @@ void main() {
 
       await tester.tap(find.byTooltip('Cerrar sesión'));
       await tester.pumpAndSettle();
+      // Confirmación antes de salir (evita logout accidental).
+      await tester.tap(find.text('Cerrar sesión'));
+      await tester.pumpAndSettle();
       expect(find.text('Ingresar'), findsOneWidget);
     }
   });

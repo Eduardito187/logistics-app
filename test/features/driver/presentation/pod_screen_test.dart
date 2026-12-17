@@ -92,7 +92,7 @@ FilledButton _registerButton(WidgetTester tester) =>
     );
 
 void main() {
-  testWidgets('render de las tres secciones y botón deshabilitado', (
+  testWidgets('render de las tres secciones y el botón avisa qué falta', (
     tester,
   ) async {
     await pumpScoped(
@@ -107,7 +107,9 @@ void main() {
     expect(find.text('2. Confirmación del cliente'), findsOneWidget);
     expect(find.text('3. Foto de entrega (obligatoria)'), findsOneWidget);
     expect(find.text('Escaneá cada producto a entregar.'), findsOneWidget);
-    expect(_registerButton(tester).onPressed, isNull);
+    // El botón YA NO queda gris y mudo: es tocable y muestra qué falta.
+    expect(_registerButton(tester).onPressed, isNotNull);
+    expect(find.textContaining('Falta:'), findsWidgets);
   });
 
   testWidgets('al entrar calienta el GPS sin esperarlo', (tester) async {
@@ -158,8 +160,9 @@ void main() {
     expect(find.text('Firmado por el cliente.'), findsOneWidget);
     expect(find.byKey(const ValueKey('signature-preview')), findsOneWidget);
     expect(find.text('Volver a firmar'), findsOneWidget);
-    // Falta el producto, así que el botón sigue deshabilitado.
-    expect(_registerButton(tester).onPressed, isNull);
+    // Falta el producto: el botón sigue tocable y lo avisa.
+    expect(_registerButton(tester).onPressed, isNotNull);
+    expect(find.textContaining('Falta:'), findsWidgets);
   });
 
   testWidgets(
@@ -189,8 +192,8 @@ void main() {
       expect(fake.requestedTitles, ['Escanear producto']);
       expect(find.byType(ScannerScreen), findsNothing);
 
-      // Sin la foto el botón sigue deshabilitado: es obligatoria.
-      expect(_registerButton(tester).onPressed, isNull);
+      // Sin la foto (obligatoria) el botón avisa qué falta; no queda inerte.
+      expect(find.textContaining('Falta:'), findsWidgets);
       await _takePhoto(tester);
       expect(_registerButton(tester).onPressed, isNotNull);
       await tester.tap(find.text('Registrar entrega'));
@@ -244,9 +247,9 @@ void main() {
       await signOnPad(tester);
       await _takePhoto(tester);
       expect(
-        _registerButton(tester).onPressed,
-        isNull,
-        reason: 'con 1 de 2 productos no se puede registrar',
+        find.textContaining('Falta:'),
+        findsWidgets,
+        reason: 'con 1 de 2 productos todavía falta algo para registrar',
       );
 
       // Segundo producto: 2 de 2 → ya se puede registrar.
@@ -500,13 +503,17 @@ void main() {
     await signOnPad(tester);
     await _takePhoto(tester);
 
+    // Los pasos opcionales (documento + cobro) arrancan plegados: se despliegan.
+    await tester.tap(find.text('Agregar documento o cobro'));
+    await tester.pumpAndSettle();
     // Sección COD opt-in: se activa el cobro contra entrega.
-    expect(find.text('5. Cobro contra entrega (opcional)'), findsOneWidget);
+    expect(find.text('Cobro contra entrega (opcional)'), findsOneWidget);
     await tester.tap(find.text('Esta entrega cobra contra entrega'));
     await tester.pumpAndSettle();
 
-    // Con COD marcado pero sin monto, el botón queda deshabilitado.
-    expect(_registerButton(tester).onPressed, isNull);
+    // Con COD marcado pero sin monto, el botón avisa que falta el monto.
+    expect(find.textContaining('Falta: el monto cobrado'), findsOneWidget);
+    expect(_registerButton(tester).onPressed, isNotNull);
 
     await tester.enterText(find.byType(TextField), '150.00');
     await tester.pumpAndSettle();
@@ -611,8 +618,8 @@ void main() {
     await signOnPad(tester);
 
     expect(find.text('Escaneá cada producto a entregar.'), findsOneWidget);
-    expect(find.text('Etiqueta no válida'), findsNothing);
-    expect(_registerButton(tester).onPressed, isNull);
+    expect(find.textContaining('No pude leer el código'), findsNothing);
+    expect(find.textContaining('Falta:'), findsWidgets);
     expect(queue.submissions, isEmpty);
   });
 
@@ -630,9 +637,9 @@ void main() {
     await tester.tap(find.text('Escanear producto'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Etiqueta no válida'), findsOneWidget);
+    expect(find.textContaining('No pude leer el código'), findsOneWidget);
     expect(find.text('Escaneá cada producto a entregar.'), findsOneWidget);
-    expect(_registerButton(tester).onPressed, isNull);
+    expect(find.textContaining('Falta:'), findsWidgets);
     expect(queue.submissions, isEmpty);
   });
 

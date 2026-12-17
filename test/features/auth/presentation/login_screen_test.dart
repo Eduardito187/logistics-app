@@ -192,6 +192,28 @@ void main() {
     expect(find.text('Ingresar'), findsOneWidget);
   });
 
+  testWidgets(
+    '401 sin detalle: igual dice "incorrectos", no "Sesión no válida"',
+    (tester) async {
+      // Si el backend NO manda detail, el .message del 401 caería al título
+      // ("Sesión no válida" vía _titleForStatus), confuso al ingresar. El login
+      // fuerza un texto claro para cualquier 401 de credenciales.
+      final repo = _FakeAuthRepository(
+        error: const ApiException(status: 401, title: 'Sesión no válida'),
+      );
+      await _pump(tester, repo);
+
+      await tester.enterText(find.byType(TextField).first, 'user@x.com');
+      await tester.enterText(find.byType(TextField).last, 'mala');
+      await tester.tap(find.text('Ingresar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Usuario o contraseña incorrectos.'), findsOneWidget);
+      expect(find.text('Sesión no válida'), findsNothing);
+      expect(find.text('Ingresar'), findsOneWidget);
+    },
+  );
+
   testWidgets('reintento tras un fallo: NO reaparece el error anterior', (
     tester,
   ) async {

@@ -118,9 +118,17 @@ void main() {
     });
   });
 
-  test('"Consultar pedido" es una tarea de TODOS los roles', () {
-    expect(lookupTasks.single.roles, UserRole.values.toSet());
-  });
+  test(
+    '"Consultar pedido" es una tarea de TODOS los roles que inician sesión',
+    () {
+      // Preparador y tripulante quedaron absorbidos en el chofer (no inician
+      // sesión): "todos los roles" = los que sí pueden entrar.
+      final loginable = UserRole.values
+          .where((r) => !UserRole.absorbedRoleKeys.contains(r.backendKey))
+          .toSet();
+      expect(lookupTasks.single.roles, loginable);
+    },
+  );
 
   testWidgets('al abrir invita a escanear o buscar', (tester) async {
     await _pump(tester, _FakeLookup(const []));

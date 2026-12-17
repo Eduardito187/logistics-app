@@ -149,6 +149,11 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> _completeSignIn(AppLoginResponse response) async {
     final role = UserRole.firstOperational(response.user.roles);
     if (role == null) {
+      // Cuenta cuyo único rol fue absorbido por el chofer (preparador/
+      // tripulante): se bloquea con un mensaje propio para que la migren.
+      if (UserRole.isAbsorbedOnly(response.user.roles)) {
+        throw const AbsorbedRoleException();
+      }
       // El usuario existe pero no tiene un rol operativo de terreno.
       throw const NoFieldRoleException();
     }
@@ -204,6 +209,24 @@ class NoFieldRoleException extends ApiException {
         detail:
             'Tu usuario no tiene un rol de terreno asignado. Contactá al '
             'supervisor.',
+      );
+
+  @override
+  String get message => detail!;
+}
+
+/// Bloqueo de login para una cuenta cuyo único rol es uno ABSORBIDO por el
+/// chofer (preparador o tripulante). Esos roles ya no entran a la app (decisión
+/// del dueño, "por temas de seguridad"); la cuenta debe migrarse a chofer en el
+/// backend. Mensaje propio, distinto del genérico "sin rol".
+class AbsorbedRoleException extends ApiException {
+  const AbsorbedRoleException()
+    : super(
+        status: 403,
+        title: 'Cuenta no habilitada',
+        detail:
+            'Esta cuenta ya no se usa en la app. Pedile a tu supervisor que te '
+            'habilite como chofer.',
       );
 
   @override

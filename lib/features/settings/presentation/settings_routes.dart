@@ -32,10 +32,8 @@ const List<RoleTask> settingsTasks = [
     route: '/settings',
     roles: {
       UserRole.driver,
-      UserRole.picker,
       UserRole.store,
       UserRole.carrier,
-      UserRole.crewMember,
       UserRole.supervisor,
       UserRole.planner,
       UserRole.admin,

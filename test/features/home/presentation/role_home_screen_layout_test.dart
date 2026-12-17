@@ -56,9 +56,10 @@ int _columnsOnFirstRow(WidgetTester tester) {
 }
 
 void main() {
+  // El preparador quedó absorbido en el chofer (sin tareas propias): no se
+  // prueba su inicio porque no tiene tarjetas que mostrar.
   const roles = [
     UserRole.driver,
-    UserRole.picker,
     UserRole.store,
     UserRole.carrier,
     UserRole.supervisor,

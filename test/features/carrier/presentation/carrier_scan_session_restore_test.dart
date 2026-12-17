@@ -77,7 +77,8 @@ void main() {
     // El historial sigue ahí (no parece que no hubiera hecho nada)...
     expect(find.text('Sin productos recogidos'), findsNothing);
     expect(find.text('SKU-A'), findsOneWidget);
-    expect(find.text('U-A'), findsOneWidget);
+    // El id interno se muestra como código corto de etiqueta (U-A es corto).
+    expect(find.text('Etiqueta U-A'), findsOneWidget);
     // ...y el producto sigue contando como recogido: no se encola de nuevo.
     await _tapPickupScan(tester);
     expect(loadScan.requests, hasLength(1));
