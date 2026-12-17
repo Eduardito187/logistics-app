@@ -56,14 +56,8 @@ class FieldUseSection extends ConsumerWidget {
                       value: ThemeMode.system,
                       label: Text('Automático'),
                     ),
-                    ButtonSegment(
-                      value: ThemeMode.light,
-                      label: Text('Claro'),
-                    ),
-                    ButtonSegment(
-                      value: ThemeMode.dark,
-                      label: Text('Oscuro'),
-                    ),
+                    ButtonSegment(value: ThemeMode.light, label: Text('Claro')),
+                    ButtonSegment(value: ThemeMode.dark, label: Text('Oscuro')),
                   ],
                   selected: {themeMode},
                   showSelectedIcon: false,
