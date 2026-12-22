@@ -13,22 +13,25 @@ import 'package:logistics_app/features/service/presentation/service_orders_scree
 
 import '../../support/screen_sizes.dart';
 
-ServiceOrder _order({
-  ServiceOrderStatus status = ServiceOrderStatus.onSite,
-}) => ServiceOrder(
-  id: 'so-1',
-  code: 'SRV-1',
-  type: ServiceOrderType.install,
-  customerName: 'Ana Pérez',
-  address: 'Av. Siempre Viva 123, Santa Cruz',
-  scheduledDate: '2026-12-22',
-  window: '09:00-12:00',
-  status: status,
-  checklist: const [
-    ServiceChecklistItem(label: 'Equipo probado', passed: true),
-    ServiceChecklistItem(label: 'Cliente capacitado', passed: false, note: 'Falta manual'),
-  ],
-);
+ServiceOrder _order({ServiceOrderStatus status = ServiceOrderStatus.onSite}) =>
+    ServiceOrder(
+      id: 'so-1',
+      code: 'SRV-1',
+      type: ServiceOrderType.install,
+      customerName: 'Ana Pérez',
+      address: 'Av. Siempre Viva 123, Santa Cruz',
+      scheduledDate: '2026-12-22',
+      window: '09:00-12:00',
+      status: status,
+      checklist: const [
+        ServiceChecklistItem(label: 'Equipo probado', passed: true),
+        ServiceChecklistItem(
+          label: 'Cliente capacitado',
+          passed: false,
+          note: 'Falta manual',
+        ),
+      ],
+    );
 
 Future<void> _pump(
   WidgetTester tester, {

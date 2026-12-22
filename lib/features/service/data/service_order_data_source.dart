@@ -38,7 +38,8 @@ class ServiceOrderDataSource {
       if (data is! List) return const <ServiceOrder>[];
       return [
         for (final order in data)
-          if (order is Map) ServiceOrder.fromJson(order.cast<String, Object?>()),
+          if (order is Map)
+            ServiceOrder.fromJson(order.cast<String, Object?>()),
       ];
     } on DioException catch (e) {
       final error = ApiException.fromDio(e);

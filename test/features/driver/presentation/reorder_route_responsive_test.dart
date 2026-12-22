@@ -31,9 +31,24 @@ class _FakeReorder extends ReorderRouteStops {
 void main() {
   testOnScreens('reordenar ruta no se desborda', (tester, screen) async {
     final stops = [
-      buildStop(id: 's1', shipmentId: 'ship-1', sequence: 1, customerName: 'Ana'),
-      buildStop(id: 's2', shipmentId: 'ship-2', sequence: 2, customerName: 'Beto'),
-      buildStop(id: 's3', shipmentId: 'ship-3', sequence: 3, customerName: 'Carla'),
+      buildStop(
+        id: 's1',
+        shipmentId: 'ship-1',
+        sequence: 1,
+        customerName: 'Ana',
+      ),
+      buildStop(
+        id: 's2',
+        shipmentId: 'ship-2',
+        sequence: 2,
+        customerName: 'Beto',
+      ),
+      buildStop(
+        id: 's3',
+        shipmentId: 'ship-3',
+        sequence: 3,
+        customerName: 'Carla',
+      ),
     ];
     final route = buildRoute(stops: stops, totalStops: stops.length);
     await tester.pumpWidget(
@@ -43,7 +58,9 @@ void main() {
           driverRouteProvider.overrideWith((ref) async => route),
           reorderRouteStopsProvider.overrideWithValue(_FakeReorder(route)),
         ],
-        child: MaterialApp(home: withTextScale(ReorderRouteScreen(route: route))),
+        child: MaterialApp(
+          home: withTextScale(ReorderRouteScreen(route: route)),
+        ),
       ),
     );
     await tester.pumpAndSettle();

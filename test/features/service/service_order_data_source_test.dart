@@ -85,7 +85,10 @@ void main() {
     expect(orders.single.code, 'SRV-1');
     expect(orders.single.type, ServiceOrderType.install);
     expect(orders.single.status, ServiceOrderStatus.scheduled);
-    expect(capturing.lastRequest!.queryParameters['scheduled_date'], '2026-12-22');
+    expect(
+      capturing.lastRequest!.queryParameters['scheduled_date'],
+      '2026-12-22',
+    );
     expect(capturing.lastRequest!.queryParameters['status'], 'scheduled');
   });
 
@@ -113,7 +116,11 @@ void main() {
           'status': 'on_site',
           'checklist': [
             {'label': 'Equipo encendido', 'passed': true},
-            {'label': 'Cliente conforme', 'passed': false, 'note': 'Falta pieza'},
+            {
+              'label': 'Cliente conforme',
+              'passed': false,
+              'note': 'Falta pieza',
+            },
           ],
         },
       }),

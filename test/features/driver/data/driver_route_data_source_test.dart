@@ -56,32 +56,38 @@ DriverRouteDataSource _dataSource(Dio dio) {
 }
 
 void main() {
-  test('reorderRouteStops postea el nuevo orden y parsea la ruta devuelta', () async {
-    final returned = buildRoute(
-      stops: [
-        buildStop(id: 's3', shipmentId: 'ship-3', sequence: 1),
-        buildStop(id: 's1', shipmentId: 'ship-1', sequence: 2),
-      ],
-    );
-    final capturing = _CapturingDio();
-    final ds = _dataSource(capturing.build({'data': returned.toJson()}));
+  test(
+    'reorderRouteStops postea el nuevo orden y parsea la ruta devuelta',
+    () async {
+      final returned = buildRoute(
+        stops: [
+          buildStop(id: 's3', shipmentId: 'ship-3', sequence: 1),
+          buildStop(id: 's1', shipmentId: 'ship-1', sequence: 2),
+        ],
+      );
+      final capturing = _CapturingDio();
+      final ds = _dataSource(capturing.build({'data': returned.toJson()}));
 
-    final route = await ds.reorderRouteStops(
-      vehicleId: 'v1',
-      shipmentIds: const ['ship-3', 'ship-1'],
-      occurredAt: DateTime.utc(2026, 12, 22, 15, 30),
-    );
+      final route = await ds.reorderRouteStops(
+        vehicleId: 'v1',
+        shipmentIds: const ['ship-3', 'ship-1'],
+        occurredAt: DateTime.utc(2026, 12, 22, 15, 30),
+      );
 
-    // Pegó al endpoint correcto con el cuerpo esperado.
-    expect(capturing.lastRequest!.method, 'POST');
-    expect(capturing.lastRequest!.path, '/app/vehicles/v1/route/reorder');
-    final body = capturing.lastRequest!.data as Map<String, Object?>;
-    expect(body['shipment_ids'], ['ship-3', 'ship-1']);
-    expect(body['occurred_at'], '2026-12-22T15:30:00.000Z');
+      // Pegó al endpoint correcto con el cuerpo esperado.
+      expect(capturing.lastRequest!.method, 'POST');
+      expect(capturing.lastRequest!.path, '/app/vehicles/v1/route/reorder');
+      final body = capturing.lastRequest!.data as Map<String, Object?>;
+      expect(body['shipment_ids'], ['ship-3', 'ship-1']);
+      expect(body['occurred_at'], '2026-12-22T15:30:00.000Z');
 
-    // Devolvió la ruta reordenada del backend.
-    expect(route.stops.map((s) => s.shipmentId).toList(), ['ship-3', 'ship-1']);
-  });
+      // Devolvió la ruta reordenada del backend.
+      expect(route.stops.map((s) => s.shipmentId).toList(), [
+        'ship-3',
+        'ship-1',
+      ]);
+    },
+  );
 
   test('reorderRouteStops mapea un error del backend a ApiException', () async {
     final capturing = _CapturingDio();

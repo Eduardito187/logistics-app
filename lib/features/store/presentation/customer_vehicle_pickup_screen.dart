@@ -197,7 +197,11 @@ class _CustomerVehiclePickupScreenState
             label: 'Retiro en vehículo · ${_shipment.externalId}',
           );
       if (!mounted) return;
-      showSubmitOutcome(context, outcome, bottomClearance: kBottomActionClearance);
+      showSubmitOutcome(
+        context,
+        outcome,
+        bottomClearance: kBottomActionClearance,
+      );
       if (outcome != SubmitOutcome.failed) {
         final navigator = Navigator.of(context);
         if (navigator.canPop()) navigator.pop(true);

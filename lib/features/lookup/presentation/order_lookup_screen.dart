@@ -360,7 +360,8 @@ class OrderStatusCard extends ConsumerWidget {
     // Balance (entregado vs pendiente) e itinerario por tramos: enriquecen la
     // ficha si el backend los expone; si no, las secciones no aparecen.
     final balance = ref.watch(shipmentBalanceProvider(order.id)).value;
-    final legs = ref.watch(shipmentItineraryProvider(order.id)).value ?? const [];
+    final legs =
+        ref.watch(shipmentItineraryProvider(order.id)).value ?? const [];
     final muted = theme.textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );

@@ -46,56 +46,58 @@ class _FakeSession extends SessionNotifier {
 }
 
 void main() {
-  testWidgets('registra el retiro en vehículo: foto + customerPickupOwnVehicle', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1200, 2600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'registra el retiro en vehículo: foto + customerPickupOwnVehicle',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 2600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
 
-    final queue = _FakeQueue();
-    final uploaded = <String>[];
-    final enqueued = <Map<String, Object?>>[];
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          offlineQueueProvider.overrideWithValue(queue),
-          sessionProvider.overrideWith(_FakeSession.new),
-          locationServiceProvider.overrideWithValue(FakeLocationService()),
-          photoPickerProvider.overrideWithValue(
-            FakePhotoPicker(['/tmp/retiro.jpg']).call,
+      final queue = _FakeQueue();
+      final uploaded = <String>[];
+      final enqueued = <Map<String, Object?>>[];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            offlineQueueProvider.overrideWithValue(queue),
+            sessionProvider.overrideWith(_FakeSession.new),
+            locationServiceProvider.overrideWithValue(FakeLocationService()),
+            photoPickerProvider.overrideWithValue(
+              FakePhotoPicker(['/tmp/retiro.jpg']).call,
+            ),
+            uploadPodPhotoProvider.overrideWith(
+              (ref) =>
+                  FakeUploadPodPhoto(ref, uploaded, path: 'evidencia/1.jpg'),
+            ),
+            enqueueDeliveryPhotoProvider.overrideWith(
+              (ref) => FakeEnqueuePhoto(ref, enqueued),
+            ),
+          ],
+          child: MaterialApp(
+            home: CustomerVehiclePickupScreen(shipment: shipment(id: 'ship-9')),
           ),
-          uploadPodPhotoProvider.overrideWith(
-            (ref) => FakeUploadPodPhoto(ref, uploaded, path: 'evidencia/1.jpg'),
-          ),
-          enqueueDeliveryPhotoProvider.overrideWith(
-            (ref) => FakeEnqueuePhoto(ref, enqueued),
-          ),
-        ],
-        child: MaterialApp(
-          home: CustomerVehiclePickupScreen(shipment: shipment(id: 'ship-9')),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    // Sin foto no se puede: el pie avisa qué falta.
-    expect(find.textContaining('Falta:'), findsWidgets);
+      // Sin foto no se puede: el pie avisa qué falta.
+      expect(find.textContaining('Falta:'), findsWidgets);
 
-    await tester.tap(findButtonWithText<OutlinedButton>('Tomar foto'));
-    await tester.pumpAndSettle();
+      await tester.tap(findButtonWithText<OutlinedButton>('Tomar foto'));
+      await tester.pumpAndSettle();
 
-    await tester.tap(findButtonWithText<FilledButton>('Registrar retiro'));
-    await tester.pumpAndSettle();
+      await tester.tap(findButtonWithText<FilledButton>('Registrar retiro'));
+      await tester.pumpAndSettle();
 
-    expect(queue.kinds, ['customerPickupOwnVehicle']);
-    final payload = queue.payloads.single;
-    expect(payload['@shipmentId'], 'ship-9');
-    expect(payload['proof_kind'], 'photo');
-    expect(payload['has_photo'], true);
-    expect(payload['proof_reference'], 'evidencia/1.jpg');
-    expect(payload['captured_by'], '7');
-    // La subida directa se intentó con la foto tomada.
-    expect(uploaded, ['/tmp/retiro.jpg']);
-  });
+      expect(queue.kinds, ['customerPickupOwnVehicle']);
+      final payload = queue.payloads.single;
+      expect(payload['@shipmentId'], 'ship-9');
+      expect(payload['proof_kind'], 'photo');
+      expect(payload['has_photo'], true);
+      expect(payload['proof_reference'], 'evidencia/1.jpg');
+      expect(payload['captured_by'], '7');
+      // La subida directa se intentó con la foto tomada.
+      expect(uploaded, ['/tmp/retiro.jpg']);
+    },
+  );
 }

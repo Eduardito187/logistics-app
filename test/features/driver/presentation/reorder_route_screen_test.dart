@@ -119,7 +119,10 @@ void main() {
       child: ReorderRouteScreen(route: route),
     );
 
-    expect(find.text('No hay paradas pendientes para reordenar.'), findsWidgets);
+    expect(
+      find.text('No hay paradas pendientes para reordenar.'),
+      findsWidgets,
+    );
 
     // El botón no queda inerte, pero al tocarlo no manda nada al backend.
     final button = tester.widget<FilledButton>(
