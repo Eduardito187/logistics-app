@@ -164,7 +164,7 @@ void main() {
             shipmentId: stop.shipmentId,
             status: DeliveryStatus.failed,
             podConfirmation: 'CONF-0000-0000-0000-0000-0000',
-            failureReason: FailureReason.wrongAddress,
+            failureReason: 'WRONG_ADDRESS',
           ),
         ),
       ],

@@ -83,6 +83,36 @@ formateó con otro Dart (usar `C:\flutter`, 3.32).
 - Antes de culpar al CI, reproducir con un **clon limpio**: lo no versionado no existe en el runner (caso real:
   `tests/Unit` vacío no viaja en git y Pest corta con exit 2).
 
+### "El CI falla" que es una corrida VIEJA (stale) — verificar ANTES de re-arreglar
+
+Cuando el dueño pega un output de CI y pedís "fix all", y **ya habías pusheado el fix** pero el output
+muestra **los mismos errores**: casi siempre es una corrida **previa a tu push**, no un fallo nuevo.
+Señal inequívoca: los **números de línea y los valores esperados** del error son los del test **ANTERIOR**
+al fix (pide `CircularProgressIndicator` cuando ya pusiste `BrandLoader`, `'4 · …'` cuando ya es `'1 · …'`).
+NO edites de nuevo ni re-pushees a ciegas. Confirmá la verdad del remoto:
+
+```bash
+git fetch origin
+git log --oneline -1 origin/<rama>                                  # ¿está tu commit en el remoto?
+git show origin/<rama>:ruta/al/test.dart | grep "<marcador del fix>" # ¿el archivo ya tiene el fix?
+```
+
+Si el commit y el contenido ya están en el remoto → **no hay nada que arreglar**: la corrida es vieja y CI
+debe re-correr sobre tu último commit (mirá el check del commit más reciente, no el del anterior). "Arreglé
+los tests" no es "CI verde" hasta que el fix está **en la rama que CI prueba**. Ver
+[[branch-topology-and-stale-ci]].
+
+## Topología real de ramas (ojo al promover)
+
+`feature/initial-scaffold` es la **rama de trabajo de facto**: ahí vive TODO lo nuevo (consolidación de
+roles, rediseño). `dev`/`staging`/`production` van **muy atrás**. Al abrir el PR `feature → dev`, verificá
+que trae **todos** los commits nuevos, no solo la base — un merge mal armado (caso real: PR #24) tomó como 2º
+padre la base vieja y `dev` no recibió nada:
+
+```bash
+git merge-base --is-ancestor <punta-de-feature> origin/dev && echo "dev tiene el fix" || echo "dev NO lo tiene"
+```
+
 ## Promover entre entornos
 
 PR `dev → staging` y luego `staging → production` con el mismo `create-pr.ps1` (`-Head dev -Base staging`).

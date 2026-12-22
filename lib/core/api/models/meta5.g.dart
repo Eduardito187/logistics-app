@@ -7,8 +7,8 @@ part of 'meta5.dart';
 // **************************************************************************
 
 Meta5 _$Meta5FromJson(Map<String, dynamic> json) =>
-    Meta5(count: (json['count'] as num).toInt());
+    Meta5(message: json['message'] as String?);
 
 Map<String, dynamic> _$Meta5ToJson(Meta5 instance) => <String, dynamic>{
-  'count': instance.count,
+  'message': instance.message,
 };

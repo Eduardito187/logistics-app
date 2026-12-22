@@ -21,6 +21,9 @@ Plan _$PlanFromJson(Map<String, dynamic> json) => Plan(
   durationMinutes: (json['duration_minutes'] as num?)?.toInt(),
   plate: json['plate'] as String?,
   driverName: json['driver_name'] as String?,
+  executionStatus: json['execution_status'] == null
+      ? null
+      : PlanExecutionStatus.fromJson(json['execution_status'] as String),
   routeGeometry: json['route_geometry'] == null
       ? null
       : RouteGeometry.fromJson(json['route_geometry'] as Map<String, dynamic>),
@@ -36,6 +39,7 @@ Map<String, dynamic> _$PlanToJson(Plan instance) => <String, dynamic>{
   'plan_date': instance.planDate.toIso8601String(),
   'vehicle_id': instance.vehicleId,
   'status': instance.status,
+  'execution_status': instance.executionStatus,
   'stops': instance.stops,
   'route_geometry': instance.routeGeometry,
 };

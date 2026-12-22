@@ -43,6 +43,13 @@ OrderLookupItem _$OrderLookupItemFromJson(Map<String, dynamic> json) =>
               json['address_parts'] as Map<String, dynamic>,
             ),
       shortAddress: json['short_address'] as String?,
+      customerId: json['customer_id'] as String?,
+      transportMode: json['transport_mode'] == null
+          ? null
+          : OrderLookupItemTransportMode.fromJson(
+              json['transport_mode'] as String,
+            ),
+      businessAccountId: json['business_account_id'] as String?,
       customerDocumentId: json['customer_document_id'] as String?,
       customerPhone: json['customer_phone'] as String?,
       customerEmail: json['customer_email'] as String?,
@@ -69,6 +76,9 @@ Map<String, dynamic> _$OrderLookupItemToJson(OrderLookupItem instance) =>
       'source': instance.source,
       'external_id': instance.externalId,
       'customer_name': instance.customerName,
+      'customer_id': instance.customerId,
+      'transport_mode': instance.transportMode,
+      'business_account_id': instance.businessAccountId,
       'customer_document_id': instance.customerDocumentId,
       'customer_phone': instance.customerPhone,
       'customer_email': instance.customerEmail,

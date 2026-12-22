@@ -12,6 +12,12 @@ enum NodeType {
   store('store'),
   @JsonValue('pickup_point')
   pickupPoint('pickup_point'),
+  @JsonValue('central_warehouse')
+  centralWarehouse('central_warehouse'),
+  @JsonValue('carrier_hub')
+  carrierHub('carrier_hub'),
+  @JsonValue('bonded_warehouse')
+  bondedWarehouse('bonded_warehouse'),
 
   /// Default value for all unparsed values, allows backward compatibility when adding new values on the backend.
   $unknown(null);

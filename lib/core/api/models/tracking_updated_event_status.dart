@@ -17,6 +17,10 @@ enum TrackingUpdatedEventStatus {
   loaded('LOADED'),
   @JsonValue('ON_THE_WAY')
   onTheWay('ON_THE_WAY'),
+  @JsonValue('HANDED_TO_CARRIER')
+  handedToCarrier('HANDED_TO_CARRIER'),
+  @JsonValue('AT_DESTINATION_COORDINATING')
+  atDestinationCoordinating('AT_DESTINATION_COORDINATING'),
   @JsonValue('DELIVERED')
   delivered('DELIVERED'),
   @JsonValue('FAILED')

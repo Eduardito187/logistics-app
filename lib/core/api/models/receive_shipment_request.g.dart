@@ -26,6 +26,7 @@ ReceiveShipmentRequest _$ReceiveShipmentRequestFromJson(
   addressReference: json['address_reference'] as String?,
   lat: (json['lat'] as num?)?.toDouble(),
   lng: (json['lng'] as num?)?.toDouble(),
+  customerId: json['customer_id'] as String?,
 );
 
 Map<String, dynamic> _$ReceiveShipmentRequestToJson(
@@ -45,5 +46,6 @@ Map<String, dynamic> _$ReceiveShipmentRequestToJson(
   'address_reference': instance.addressReference,
   'lat': instance.lat,
   'lng': instance.lng,
+  'customer_id': instance.customerId,
   'lines': instance.lines,
 };

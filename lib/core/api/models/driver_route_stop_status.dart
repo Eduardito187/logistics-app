@@ -15,6 +15,8 @@ enum DriverRouteStopStatus {
   failed('FAILED'),
   @JsonValue('RESCHEDULED')
   rescheduled('RESCHEDULED'),
+  @JsonValue('SKIPPED')
+  skipped('SKIPPED'),
 
   /// Default value for all unparsed values, allows backward compatibility when adding new values on the backend.
   $unknown(null);

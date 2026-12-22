@@ -15,7 +15,7 @@ import '../models/post_integrations_promotions_id_activate_response.dart';
 import '../models/post_integrations_promotions_id_expire_response.dart';
 import '../models/post_integrations_promotions_id_rules_response.dart';
 import '../models/post_integrations_promotions_response.dart';
-import '../models/status9.dart';
+import '../models/status14.dart';
 
 part 'promotions_client.g.dart';
 
@@ -40,7 +40,7 @@ abstract class PromotionsClient {
   Future<GetIntegrationsPromotionsResponse> listPromotions({
     @Query('page') int? page = 1,
     @Query('per_page') int? perPage = 50,
-    @Query('status') Status9? status,
+    @Query('status') Status14? status,
     @Query('cursor') String? cursor,
   });
 

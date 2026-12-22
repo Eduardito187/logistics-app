@@ -27,7 +27,8 @@ class _PlanningClient implements PlanningClient {
     DateTime? date,
     DateTime? dateFrom,
     DateTime? dateTo,
-    Status3? status,
+    List<Status4>? status,
+    String? q,
     String? vehicleId,
     String? cursor,
   }) async {
@@ -38,7 +39,8 @@ class _PlanningClient implements PlanningClient {
       r'date': date?.toIso8601String(),
       r'date_from': dateFrom?.toIso8601String(),
       r'date_to': dateTo?.toIso8601String(),
-      r'status': status?.toJson(),
+      r'status': status,
+      r'q': q,
       r'vehicle_id': vehicleId,
       r'cursor': cursor,
     };

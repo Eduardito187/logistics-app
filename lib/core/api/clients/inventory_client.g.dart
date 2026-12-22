@@ -138,6 +138,127 @@ class _InventoryClient implements InventoryClient {
     return _value;
   }
 
+  @override
+  Future<GetIntegrationsInventoryLotsForPickingResponse> listLotsForPicking({
+    required String warehouseId,
+    required String sku,
+    String? ownerPartyId,
+    Strategy2? strategy = Strategy2.fefo,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{
+      r'warehouse_id': warehouseId,
+      r'sku': sku,
+      r'owner_party_id': ownerPartyId,
+      r'strategy': strategy?.toJson(),
+    };
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options =
+        _setStreamType<GetIntegrationsInventoryLotsForPickingResponse>(
+          Options(method: 'GET', headers: _headers, extra: _extra)
+              .compose(
+                _dio.options,
+                '/integrations/inventory/lots-for-picking',
+                queryParameters: queryParameters,
+                data: _data,
+              )
+              .copyWith(
+                baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl),
+              ),
+        );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late GetIntegrationsInventoryLotsForPickingResponse _value;
+    try {
+      _value = GetIntegrationsInventoryLotsForPickingResponse.fromJson(
+        _result.data!,
+      );
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<GetIntegrationsInventoryVelocityResponse> getSkuVelocity({
+    DateTime? from,
+    DateTime? to,
+    String? warehouseId,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{
+      r'from': from?.toIso8601String(),
+      r'to': to?.toIso8601String(),
+      r'warehouse_id': warehouseId,
+    };
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<GetIntegrationsInventoryVelocityResponse>(
+      Options(method: 'GET', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/integrations/inventory/velocity',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late GetIntegrationsInventoryVelocityResponse _value;
+    try {
+      _value = GetIntegrationsInventoryVelocityResponse.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<GetIntegrationsInventoryLogicalOnHandResponse>
+  getInventoryLogicalOnHand({
+    required String warehouseId,
+    int? limit = 1000,
+    String? afterSku,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{
+      r'warehouse_id': warehouseId,
+      r'limit': limit,
+      r'after_sku': afterSku,
+    };
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options =
+        _setStreamType<GetIntegrationsInventoryLogicalOnHandResponse>(
+          Options(method: 'GET', headers: _headers, extra: _extra)
+              .compose(
+                _dio.options,
+                '/integrations/inventory/logical-on-hand',
+                queryParameters: queryParameters,
+                data: _data,
+              )
+              .copyWith(
+                baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl),
+              ),
+        );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late GetIntegrationsInventoryLogicalOnHandResponse _value;
+    try {
+      _value = GetIntegrationsInventoryLogicalOnHandResponse.fromJson(
+        _result.data!,
+      );
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
   RequestOptions _setStreamType<T>(RequestOptions requestOptions) {
     if (T != dynamic &&
         !(requestOptions.responseType == ResponseType.bytes ||

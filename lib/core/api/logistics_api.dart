@@ -7,6 +7,9 @@ import 'package:dio/dio.dart';
 import 'clients/system_client.dart';
 import 'clients/capacity_client.dart';
 import 'clients/carriers_client.dart';
+import 'clients/picking_client.dart';
+import 'clients/shipments_client.dart';
+import 'clients/service_client.dart';
 import 'clients/coverage_client.dart';
 import 'clients/execution_client.dart';
 import 'clients/fleet_client.dart';
@@ -18,7 +21,6 @@ import 'clients/outbox_client.dart';
 import 'clients/planning_client.dart';
 import 'clients/sap_connector_client.dart';
 import 'clients/settings_client.dart';
-import 'clients/shipments_client.dart';
 import 'clients/tracking_client.dart';
 import 'clients/promise_client.dart';
 import 'clients/catalog_client.dart';
@@ -29,6 +31,12 @@ import 'clients/sellers_client.dart';
 import 'clients/payments_client.dart';
 import 'clients/inbound_client.dart';
 import 'clients/inventory_client.dart';
+import 'clients/procurement_client.dart';
+import 'clients/customs_client.dart';
+import 'clients/treasury_client.dart';
+import 'clients/replenishment_client.dart';
+import 'clients/app_staff_messaging_client.dart';
+import 'clients/warehouse_client.dart';
 import 'clients/settlement_client.dart';
 import 'clients/returns_client.dart';
 import 'clients/seller_portal_client.dart';
@@ -40,6 +48,7 @@ import 'clients/promotions_client.dart';
 import 'clients/invoicing_client.dart';
 import 'clients/search_client.dart';
 import 'clients/staff_client.dart';
+import 'clients/compensation_client.dart';
 
 /// Dismac Logistics API `v1.0.0`.
 ///
@@ -65,6 +74,9 @@ class LogisticsApi {
   SystemClient? _system;
   CapacityClient? _capacity;
   CarriersClient? _carriers;
+  PickingClient? _picking;
+  ShipmentsClient? _shipments;
+  ServiceClient? _service;
   CoverageClient? _coverage;
   ExecutionClient? _execution;
   FleetClient? _fleet;
@@ -76,7 +88,6 @@ class LogisticsApi {
   PlanningClient? _planning;
   SapConnectorClient? _sapConnector;
   SettingsClient? _settings;
-  ShipmentsClient? _shipments;
   TrackingClient? _tracking;
   PromiseClient? _promise;
   CatalogClient? _catalog;
@@ -87,6 +98,12 @@ class LogisticsApi {
   PaymentsClient? _payments;
   InboundClient? _inbound;
   InventoryClient? _inventory;
+  ProcurementClient? _procurement;
+  CustomsClient? _customs;
+  TreasuryClient? _treasury;
+  ReplenishmentClient? _replenishment;
+  AppStaffMessagingClient? _appStaffMessaging;
+  WarehouseClient? _warehouse;
   SettlementClient? _settlement;
   ReturnsClient? _returns;
   SellerPortalClient? _sellerPortal;
@@ -98,6 +115,7 @@ class LogisticsApi {
   InvoicingClient? _invoicing;
   SearchClient? _search;
   StaffClient? _staff;
+  CompensationClient? _compensation;
 
   SystemClient get system => _system ??= SystemClient(_dio, baseUrl: _baseUrl);
 
@@ -106,6 +124,15 @@ class LogisticsApi {
 
   CarriersClient get carriers =>
       _carriers ??= CarriersClient(_dio, baseUrl: _baseUrl);
+
+  PickingClient get picking =>
+      _picking ??= PickingClient(_dio, baseUrl: _baseUrl);
+
+  ShipmentsClient get shipments =>
+      _shipments ??= ShipmentsClient(_dio, baseUrl: _baseUrl);
+
+  ServiceClient get service =>
+      _service ??= ServiceClient(_dio, baseUrl: _baseUrl);
 
   CoverageClient get coverage =>
       _coverage ??= CoverageClient(_dio, baseUrl: _baseUrl);
@@ -137,9 +164,6 @@ class LogisticsApi {
   SettingsClient get settings =>
       _settings ??= SettingsClient(_dio, baseUrl: _baseUrl);
 
-  ShipmentsClient get shipments =>
-      _shipments ??= ShipmentsClient(_dio, baseUrl: _baseUrl);
-
   TrackingClient get tracking =>
       _tracking ??= TrackingClient(_dio, baseUrl: _baseUrl);
 
@@ -167,6 +191,24 @@ class LogisticsApi {
 
   InventoryClient get inventory =>
       _inventory ??= InventoryClient(_dio, baseUrl: _baseUrl);
+
+  ProcurementClient get procurement =>
+      _procurement ??= ProcurementClient(_dio, baseUrl: _baseUrl);
+
+  CustomsClient get customs =>
+      _customs ??= CustomsClient(_dio, baseUrl: _baseUrl);
+
+  TreasuryClient get treasury =>
+      _treasury ??= TreasuryClient(_dio, baseUrl: _baseUrl);
+
+  ReplenishmentClient get replenishment =>
+      _replenishment ??= ReplenishmentClient(_dio, baseUrl: _baseUrl);
+
+  AppStaffMessagingClient get appStaffMessaging =>
+      _appStaffMessaging ??= AppStaffMessagingClient(_dio, baseUrl: _baseUrl);
+
+  WarehouseClient get warehouse =>
+      _warehouse ??= WarehouseClient(_dio, baseUrl: _baseUrl);
 
   SettlementClient get settlement =>
       _settlement ??= SettlementClient(_dio, baseUrl: _baseUrl);
@@ -196,4 +238,7 @@ class LogisticsApi {
   SearchClient get search => _search ??= SearchClient(_dio, baseUrl: _baseUrl);
 
   StaffClient get staff => _staff ??= StaffClient(_dio, baseUrl: _baseUrl);
+
+  CompensationClient get compensation =>
+      _compensation ??= CompensationClient(_dio, baseUrl: _baseUrl);
 }

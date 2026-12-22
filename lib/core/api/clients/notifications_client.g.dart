@@ -366,6 +366,82 @@ class _NotificationsClient implements NotificationsClient {
   }
 
   @override
+  Future<GetChannelsNotificationPreferencesResponse>
+  getNotificationChannelPreferences({
+    String? xCustomerId,
+    String? customerId,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{r'customer_id': customerId};
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{r'X-Customer-Id': xCustomerId};
+    _headers.removeWhere((k, v) => v == null);
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<GetChannelsNotificationPreferencesResponse>(
+      Options(method: 'GET', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/channels/notification-preferences',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late GetChannelsNotificationPreferencesResponse _value;
+    try {
+      _value = GetChannelsNotificationPreferencesResponse.fromJson(
+        _result.data!,
+      );
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<PutChannelsNotificationPreferencesChannelResponse>
+  setNotificationChannelPreference({
+    required ChannelOption channel,
+    required SetNotificationChannelPreferenceRequest body,
+    String? xCustomerId,
+    String? customerId,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{r'customer_id': customerId};
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{r'X-Customer-Id': xCustomerId};
+    _headers.removeWhere((k, v) => v == null);
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options =
+        _setStreamType<PutChannelsNotificationPreferencesChannelResponse>(
+          Options(method: 'PUT', headers: _headers, extra: _extra)
+              .compose(
+                _dio.options,
+                '/channels/notification-preferences/${channel.toJson()}',
+                queryParameters: queryParameters,
+                data: _data,
+              )
+              .copyWith(
+                baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl),
+              ),
+        );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late PutChannelsNotificationPreferencesChannelResponse _value;
+    try {
+      _value = PutChannelsNotificationPreferencesChannelResponse.fromJson(
+        _result.data!,
+      );
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
   Future<QueuedNotificationEnvelope> integrationsQueueNotification({
     required QueueNotificationRequest body,
   }) async {

@@ -8,12 +8,14 @@ part 'meta11.g.dart';
 
 @JsonSerializable()
 class Meta11 {
-  const Meta11({this.key, this.count});
+  const Meta11({this.count, this.accepted, this.duplicate, this.rejected});
 
   factory Meta11.fromJson(Map<String, Object?> json) => _$Meta11FromJson(json);
 
-  final String? key;
   final int? count;
+  final int? accepted;
+  final int? duplicate;
+  final int? rejected;
 
   Map<String, Object?> toJson() => _$Meta11ToJson(this);
 }

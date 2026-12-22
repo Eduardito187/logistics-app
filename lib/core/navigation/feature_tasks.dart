@@ -6,6 +6,7 @@ import '../../features/crew/presentation/crew_routes.dart';
 import '../../features/driver/presentation/driver_routes.dart';
 import '../../features/lookup/presentation/lookup_routes.dart';
 import '../../features/picking/presentation/picking_routes.dart';
+import '../../features/service/presentation/service_routes.dart';
 import '../../features/settings/presentation/settings_routes.dart';
 import '../../features/store/presentation/store_routes.dart';
 import '../../features/supervisor/presentation/supervisor_routes.dart';
@@ -28,6 +29,7 @@ final featureTasksProvider = Provider<List<RoleTask>>((ref) {
     ...lookupTasks,
     ...settingsTasks,
     ...warehouseTasks,
+    ...serviceTasks,
   ];
 });
 

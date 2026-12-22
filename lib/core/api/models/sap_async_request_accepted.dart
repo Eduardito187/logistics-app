@@ -4,7 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'meta4.dart';
+import 'meta5.dart';
 import 'sap_async_request_accepted_data.dart';
 
 part 'sap_async_request_accepted.g.dart';
@@ -18,7 +18,7 @@ class SapAsyncRequestAccepted {
       _$SapAsyncRequestAcceptedFromJson(json);
 
   final SapAsyncRequestAcceptedData data;
-  final Meta4 meta;
+  final Meta5 meta;
 
   Map<String, Object?> toJson() => _$SapAsyncRequestAcceptedToJson(this);
 }

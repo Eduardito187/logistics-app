@@ -4,7 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'lines.dart';
+import 'lines6.dart';
 
 part 'announce_asn_request.g.dart';
 
@@ -23,7 +23,7 @@ class AnnounceAsnRequest {
   final String sellerId;
   @JsonKey(name: 'warehouse_id')
   final String warehouseId;
-  final List<Lines> lines;
+  final List<Lines6> lines;
 
   Map<String, Object?> toJson() => _$AnnounceAsnRequestToJson(this);
 }

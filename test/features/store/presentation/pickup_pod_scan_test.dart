@@ -15,7 +15,7 @@ import '../store_fixtures.dart';
 
 // Recojo en tienda, mismo proceso que la entrega del chofer: escanear los
 // productos NO entrega nada; la entrega se registra recién con "Registrar
-// entrega" (productos escaneados + firma del cliente + foto obligatoria).
+// entrega" (productos escaneados + foto obligatoria).
 
 final _shipment = shipment(customerName: 'Ana Pérez');
 
@@ -147,7 +147,7 @@ void main() {
   });
 
   group('registrar entrega', () {
-    testWidgets('con todo escaneado pide firma y foto antes de registrar', (
+    testWidgets('con todo escaneado pide la foto antes de registrar', (
       tester,
     ) async {
       final h = await pumpPickupPod(
@@ -162,24 +162,17 @@ void main() {
       // Botón SIEMPRE tocable (no gris muerto): avisa qué falta en vez de no
       // responder, y no registra nada todavía.
       expect(tester.widget<FilledButton>(register).onPressed, isNotNull);
-      expect(
-        find.text('Falta la firma del cliente y la foto de entrega.'),
-        findsOneWidget,
-      );
+      expect(find.text('Falta la foto de entrega.'), findsOneWidget);
       await tester.tap(register);
       await tester.pump();
       expect(h.pods, isEmpty);
-
-      await tapSign(tester);
-      expect(tester.widget<FilledButton>(register).onPressed, isNotNull);
-      expect(find.text('Falta la foto de entrega.'), findsOneWidget);
 
       await tapTakePhoto(tester);
       expect(tester.widget<FilledButton>(register).onPressed, isNotNull);
       expect(h.pods, isEmpty);
     });
 
-    testWidgets('camino feliz: un POD por producto, con firma digital', (
+    testWidgets('camino feliz: un POD por producto (marcador de mostrador)', (
       tester,
     ) async {
       final h = await pumpPickupPod(
@@ -196,21 +189,13 @@ void main() {
           {
             'shipmentId': _shipment.id,
             'unitId': id,
-            'confirmation': 'FIRMA_DIGITAL',
+            'confirmation': 'STORE_PICKUP_HANDOVER',
             'customerName': 'Ana Pérez',
             'photoPath': 'evidence/pod/abc.jpg',
           },
       ]);
-      // La firma viaja como evidencia ligada al cliente (con snapshot).
-      expect(h.signatures.saved, hasLength(1));
-      expect(h.enqueued, [
-        {
-          'shipmentId': _shipment.id,
-          'filePath': '/tmp/firma.png',
-          'kind': 'signature',
-          'hasSnapshot': true,
-        },
-      ]);
+      // Ya no hay firma del cliente: no se encola evidencia de firma.
+      expect(h.enqueued, isEmpty);
       expect(find.text('Registrado.'), findsOneWidget);
       expect(find.text('Entregados 2 de 2 producto(s).'), findsOneWidget);
       expect(find.text('Entregado'), findsNWidgets(2));
@@ -229,15 +214,12 @@ void main() {
       );
 
       await tapScanProducts(tester);
-      await tapSign(tester);
       await tapTakePhoto(tester);
       await tapTakeDocument(tester);
       await tapRegister(tester);
 
-      expect(
-        h.enqueued.map((e) => e['kind']),
-        containsAll(<String>['id_document', 'signature']),
-      );
+      // Solo el documento viaja como evidencia (ya no hay firma).
+      expect(h.enqueued.map((e) => e['kind']), ['id_document']);
       expect(
         h.enqueued.firstWhere((e) => e['kind'] == 'id_document'),
         containsPair('filePath', '/tmp/ci.jpg'),
@@ -396,7 +378,6 @@ void main() {
       // Todavía no entregó nada: marcar no es registrar.
       expect(h.pods, isEmpty);
 
-      await tapSign(tester);
       await tapTakePhoto(tester);
       await tapRegister(tester);
 

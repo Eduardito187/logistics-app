@@ -21,11 +21,15 @@ class FailureReasonOption {
     this.requiresNote = false,
     this.noteLabel,
     this.sortOrder = 0,
+    this.allowedResolutions = const [],
+    this.defaultResolution,
   });
 
   factory FailureReasonOption.fromJson(Map<String, Object?> json) {
     final note = json['note_label'];
     final order = json['sort_order'];
+    final allowed = json['allowed_resolutions'];
+    final preset = json['default_resolution'];
     return FailureReasonOption(
       code: (json['code'] as String?)?.trim() ?? '',
       label: (json['label'] as String?)?.trim() ?? '',
@@ -39,6 +43,16 @@ class FailureReasonOption {
           : false,
       noteLabel: note is String && note.trim().isNotEmpty ? note.trim() : null,
       sortOrder: order is num ? order.toInt() : 0,
+      // Resoluciones permitidas (códigos estables). Lista vacía = todas.
+      allowedResolutions: allowed is List
+          ? [
+              for (final r in allowed)
+                if (r is String && r.trim().isNotEmpty) r.trim(),
+            ]
+          : const [],
+      defaultResolution: preset is String && preset.trim().isNotEmpty
+          ? preset.trim()
+          : null,
     );
   }
 
@@ -64,6 +78,14 @@ class FailureReasonOption {
   /// Orden en que se muestran los motivos (menor primero).
   final int sortOrder;
 
+  /// Resoluciones permitidas para este motivo (códigos estables de
+  /// [FailureResolution]). **Lista vacía = todas las resoluciones habilitadas.**
+  final List<String> allowedResolutions;
+
+  /// Resolución preseleccionada en la app al elegir este motivo (código
+  /// estable), o `null` si el backend no sugiere ninguna.
+  final String? defaultResolution;
+
   /// Etiqueta a mostrar sobre el campo de texto (cae a "Detalle" si no se fijó).
   String get noteFieldLabel {
     final custom = noteLabel?.trim();
@@ -80,6 +102,9 @@ class FailureReasonOption {
     // Centinela: permite volver [noteLabel] a `null` (regla #5 del proyecto).
     Object? noteLabel = _unset,
     int? sortOrder,
+    List<String>? allowedResolutions,
+    // Centinela: permite volver [defaultResolution] a `null` (regla #5).
+    Object? defaultResolution = _unset,
   }) => FailureReasonOption(
     code: code,
     label: label ?? this.label,
@@ -90,6 +115,10 @@ class FailureReasonOption {
         ? this.noteLabel
         : noteLabel as String?,
     sortOrder: sortOrder ?? this.sortOrder,
+    allowedResolutions: allowedResolutions ?? this.allowedResolutions,
+    defaultResolution: identical(defaultResolution, _unset)
+        ? this.defaultResolution
+        : defaultResolution as String?,
   );
 
   Map<String, Object?> toJson() => {
@@ -100,6 +129,8 @@ class FailureReasonOption {
     'requires_note': requiresNote,
     'note_label': noteLabel,
     'sort_order': sortOrder,
+    'allowed_resolutions': allowedResolutions,
+    'default_resolution': defaultResolution,
   };
 
   @override
@@ -111,7 +142,9 @@ class FailureReasonOption {
       other.requiresPhoto == requiresPhoto &&
       other.requiresNote == requiresNote &&
       other.noteLabel == noteLabel &&
-      other.sortOrder == sortOrder;
+      other.sortOrder == sortOrder &&
+      listEquals(other.allowedResolutions, allowedResolutions) &&
+      other.defaultResolution == defaultResolution;
 
   @override
   int get hashCode => Object.hash(
@@ -122,6 +155,8 @@ class FailureReasonOption {
     requiresNote,
     noteLabel,
     sortOrder,
+    Object.hashAll(allowedResolutions),
+    defaultResolution,
   );
 }
 

@@ -6,15 +6,18 @@ import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
 import '../models/available_slot_collection.dart';
+import '../models/get_channels_promises_delivery_dates_response.dart';
 import '../models/get_channels_promises_delivery_response.dart';
 import '../models/get_channels_promises_promise_id_response.dart';
 import '../models/post_channels_delivery_slots_response.dart';
 import '../models/post_channels_promises_promise_id_confirmation_response.dart';
 import '../models/post_channels_promises_promise_id_reservation_response.dart';
 import '../models/post_channels_promises_response.dart';
+import '../models/post_channels_shipments_date_reservation_response.dart';
 import '../models/post_channels_shipments_slot_reservation_response.dart';
 import '../models/promise_offer_collection.dart';
 import '../models/quote_promise_request.dart';
+import '../models/reserve_delivery_date_request.dart';
 import '../models/reserve_delivery_slot_request.dart';
 import '../models/reserve_municipality_slot_request.dart';
 import '../models/reserve_promise_request.dart';
@@ -137,5 +140,34 @@ abstract class PromiseClient {
   @POST('/channels/shipments/slot-reservation')
   Future<PostChannelsShipmentsSlotReservationResponse> reserveMunicipalitySlot({
     @Body() required ReserveMunicipalitySlotRequest body,
+  });
+
+  /// List offerable delivery dates for a point, municipality or shipment (Module 1).
+  ///
+  /// Given a coordinate (or a municipality, or a shipment) returns the DATES with at least one feasible window in the requested range; the customer picks a day and the system assigns the window with the date reservation. No PII. Opt-in additive pagination with page/per_page.
+  ///
+  /// [lat] - Required together with lng. 0,0 is treated as null (no coordinate).
+  ///
+  /// [lng] - Required together with lat.
+  ///
+  /// [from] - Y-m-d. Defaults to today when absent.
+  ///
+  /// [to] - Y-m-d, after_or_equal from. Caps the horizon (max 60 days).
+  @GET('/channels/promises/delivery-dates')
+  Future<GetChannelsPromisesDeliveryDatesResponse> listDeliveryDates({
+    @Query('lat') num? lat,
+    @Query('lng') num? lng,
+    @Query('municipality_id') String? municipalityId,
+    @Query('shipment_id') String? shipmentId,
+    @Query('from') DateTime? from,
+    @Query('to') DateTime? to,
+  });
+
+  /// Reserve a delivery date and let the system assign the window (Module 1).
+  ///
+  /// The customer reserved ONLY the date; the system resolves the shipment municipality, validates the day, WindowSelector picks the slot (honouring the preference), consumes the quota and pins the window on the shipment, atomically and idempotently by (shipment, date). A slot that ran out of capacity in the race gives 409; a non-dispatchable day or one without a feasible window gives 422 (goes to the Unslotted queue).
+  @POST('/channels/shipments/date-reservation')
+  Future<PostChannelsShipmentsDateReservationResponse> reserveDeliveryDate({
+    @Body() required ReserveDeliveryDateRequest body,
   });
 }

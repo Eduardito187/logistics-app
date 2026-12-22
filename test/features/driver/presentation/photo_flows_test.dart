@@ -14,7 +14,6 @@ import 'package:logistics_app/features/driver/presentation/pod_screen.dart';
 import '../../../support/fake_code_scanner.dart';
 import '../../../support/fake_photo_picker.dart';
 import '../support/driver_test_support.dart';
-import '../support/signature_test_support.dart';
 
 // Flujos con foto de evidencia (POD y entrega fallida). La cámara se inyecta
 // con photoPickerProvider (FakePhotoPicker) y la cola de fotos con un doble que
@@ -57,7 +56,6 @@ List<Object> _overrides({
   required _FakePhotoUploadQueue photos,
   required FakeOfflineQueue queue,
   List<String?> scans = const [],
-  FakeSignatureFileStore? signatures,
 }) => [
   // Motivos de fallida servidos sin red (los de fábrica, todos activos).
   activeFailureReasonsProvider.overrideWith(
@@ -69,7 +67,6 @@ List<Object> _overrides({
   codeScannerProvider.overrideWithValue(FakeCodeScanner(scans).call),
   labelScannerProvider.overrideWithValue(vectorLabelScanner()),
   locationServiceProvider.overrideWithValue(FakeLocationService()),
-  ...signatureOverrides(signatures ?? FakeSignatureFileStore()),
 ];
 
 /// Vista previa de la foto adjunta (Image.file con su ruta).
@@ -114,21 +111,16 @@ void main() {
 
       await tester.tap(find.text('Escanear producto'));
       await tester.pumpAndSettle();
-      await signOnPad(tester);
       await tester.tap(find.text('Registrar entrega'));
       await tester.pumpAndSettle();
 
-      // Foto de la entrega (pod) + firma como evidencia `signature` ligada al
-      // cliente (con snapshot anti-fraude).
-      expect(photos.enqueued.length, 2);
-      final pod = photos.enqueued.firstWhere((e) => e.kind == 'pod');
+      // Solo la foto de la entrega (pod) se encola como evidencia: ya no hay
+      // firma del cliente (decisión del dueño).
+      expect(photos.enqueued.length, 1);
+      final pod = photos.enqueued.single;
+      expect(pod.kind, 'pod');
       expect(pod.filePath, '/tmp/pod.jpg');
       expect(pod.snapshot, isNull); // el POD va por el endpoint estable
-      final sig = photos.enqueued.firstWhere((e) => e.kind == 'signature');
-      expect(sig.filePath, '/tmp/firma.png');
-      // La firma lleva el snapshot del cliente (nombre, momento de captura).
-      expect(sig.snapshot, isNotNull);
-      expect(sig.snapshot!['captured_at'], isNotNull);
       // El POD NO manda una ruta inventada: la foto va por su cola y el backend
       // la liga al envío (opción A). Mandar `'pendiente'` hacía que el backend
       // rechazara con 422 ("No se pudo registrar"). photo_path viaja en null.
@@ -163,7 +155,6 @@ void main() {
 
       await tester.tap(find.text('Escanear producto'));
       await tester.pumpAndSettle();
-      await signOnPad(tester);
       // La foto de la entrega es obligatoria: el botón avisa que falta y no
       // registra (ya no queda gris y mudo).
       expect(find.textContaining('Falta:'), findsWidgets);
@@ -193,50 +184,6 @@ void main() {
       expect(_preview('/tmp/a.jpg'), findsNothing);
       expect(_preview('/tmp/b.jpg'), findsOneWidget);
     });
-
-    testWidgets(
-      'firma: guarda el PNG, lo encola como evidencia y descarta el original',
-      (tester) async {
-        final photos = _FakePhotoUploadQueue();
-        final signatures = FakeSignatureFileStore(path: '/docs/firma-1.png');
-        final queue = FakeOfflineQueue(SubmitOutcome.sent);
-        await pumpPushed(
-          tester,
-          child: PodScreen(stop: buildStop(shipmentId: 'ship-3')),
-          overrides: _overrides(
-            picker: FakePhotoPicker(['/tmp/pod.jpg']),
-            photos: photos,
-            queue: queue,
-            scans: [validLabelQr()],
-            signatures: signatures,
-          ),
-          tall: true,
-        );
-
-        await tester.tap(find.text('Escanear producto'));
-        await tester.pumpAndSettle();
-        await signOnPad(tester);
-        // Firmado pero sin foto: el botón avisa que falta la foto, no registra.
-        expect(find.textContaining('Falta:'), findsWidgets);
-        // Hasta registrar no se escribe nada en disco.
-        expect(signatures.saved, isEmpty);
-
-        await tester.tap(find.text('Tomar foto'));
-        await tester.pump();
-        await tester.tap(find.text('Registrar entrega'));
-        await tester.pumpAndSettle();
-
-        expect(signatures.saved.single, kTinyPng);
-        final sig = photos.enqueued.firstWhere(
-          (e) => e.kind == kSignatureEvidenceKind,
-        );
-        expect(sig.shipmentId, 'ship-3');
-        expect(sig.filePath, '/docs/firma-1.png');
-        expect(sig.snapshot, isNotNull); // ligada al cliente
-        expect(signatures.discarded, ['/docs/firma-1.png']);
-        expect(queue.submissions.single['confirmation'], 'FIRMA_DIGITAL');
-      },
-    );
   });
 
   group('Entrega fallida', () {

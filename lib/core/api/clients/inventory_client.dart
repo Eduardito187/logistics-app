@@ -7,8 +7,12 @@ import 'package:retrofit/retrofit.dart';
 
 import '../models/available_to_promise_envelope.dart';
 import '../models/fulfillment_mode.dart';
+import '../models/get_integrations_inventory_logical_on_hand_response.dart';
+import '../models/get_integrations_inventory_lots_for_picking_response.dart';
+import '../models/get_integrations_inventory_velocity_response.dart';
 import '../models/lot_collection.dart';
 import '../models/stock_on_hand_collection.dart';
+import '../models/strategy2.dart';
 
 part 'inventory_client.g.dart';
 
@@ -54,5 +58,35 @@ abstract class InventoryClient {
     @Query('owner_party_id') String? ownerPartyId,
     @Query('fulfillment_mode') FulfillmentMode? fulfillmentMode,
     @Query('cursor') String? cursor,
+  });
+
+  /// List stock lots ordered for picking (FEFO/FIFO)
+  @GET('/integrations/inventory/lots-for-picking')
+  Future<GetIntegrationsInventoryLotsForPickingResponse> listLotsForPicking({
+    @Query('warehouse_id') required String warehouseId,
+    @Query('sku') required String sku,
+    @Query('owner_party_id') String? ownerPartyId,
+    @Query('strategy') Strategy2? strategy = Strategy2.fefo,
+  });
+
+  /// SKU outflow velocity and derived ABC classification
+  @GET('/integrations/inventory/velocity')
+  Future<GetIntegrationsInventoryVelocityResponse> getSkuVelocity({
+    @Query('from') DateTime? from,
+    @Query('to') DateTime? to,
+    @Query('warehouse_id') String? warehouseId,
+  });
+
+  /// Logical on-hand by SKU for a warehouse (physical-to-logical reconciliation).
+  ///
+  /// [afterSku] - Keyset cursor; last SKU of the previous page. Omit for the first page.
+  ///
+  /// [limit] - Page size (1..1000).
+  @GET('/integrations/inventory/logical-on-hand')
+  Future<GetIntegrationsInventoryLogicalOnHandResponse>
+  getInventoryLogicalOnHand({
+    @Query('warehouse_id') required String warehouseId,
+    @Query('limit') int? limit = 1000,
+    @Query('after_sku') String? afterSku,
   });
 }

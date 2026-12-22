@@ -4,8 +4,6 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'failure_reason.dart';
-
 part 'failed_delivery_request.g.dart';
 
 @JsonSerializable()
@@ -17,9 +15,12 @@ class FailedDeliveryRequest {
     required this.lng,
     required this.occurredAt,
     required this.reason,
+    this.hasPhoto = false,
     this.deviceId,
     this.userId,
     this.idempotencyKey,
+    this.note,
+    this.photoPath,
   });
 
   factory FailedDeliveryRequest.fromJson(Map<String, Object?> json) =>
@@ -49,7 +50,20 @@ class FailedDeliveryRequest {
   /// Clave de idempotencia; alternativa al header Idempotency-Key. Obligatoria por una de las dos vías; no puede ir vacía.
   @JsonKey(name: 'idempotency_key')
   final String? idempotencyKey;
-  final FailureReason reason;
+
+  /// Code (slug) de un motivo ACTIVO del catálogo configurable (GET /app/config/failure-reasons). Los 5 de fábrica siguen válidos. Un code fuera del catálogo activo → 422.
+  final String reason;
+
+  /// Nota libre; obligatoria si el motivo elegido exige nota (requires_note), validada en el backend.
+  final String? note;
+
+  /// Referencia de foto (de /app/deliveries/photos), si ya se subió. Opcional.
+  @JsonKey(name: 'photo_path')
+  final String? photoPath;
+
+  /// La foto de la fallida se sube por una cola APARTE, offline-first (POST /app/deliveries/photos, ligada por shipment_id), así que al registrar la fallida puede no estar subida todavía. Por eso la exigencia de foto (requires_photo) NO se valida contra el archivo: se da por cumplida si vino `photo_path` O si la app marca `has_photo=true` (ya la encoló). Si el motivo exige foto y no llega ni `photo_path` ni `has_photo=true` → 422.
+  @JsonKey(name: 'has_photo')
+  final bool hasPhoto;
 
   Map<String, Object?> toJson() => _$FailedDeliveryRequestToJson(this);
 }

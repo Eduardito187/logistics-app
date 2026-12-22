@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/api/models/shipment.dart';
+import '../../../core/api/models/shipment_transport_mode.dart';
 import '../../../core/icons/icons.dart';
 import '../../../core/layout/responsive_body.dart';
 import '../../../core/location/location_service.dart';
@@ -16,15 +17,9 @@ import '../../../core/scanning/scanner_screen.dart';
 import '../../../core/sharing/share_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_snack.dart';
-// Mismo proceso que la entrega del chofer (pedido del dueño): se reutilizan su
-// pad de firma, su almacén temporal de la firma y sus `kind` de evidencia.
-import '../../driver/data/datasources/signature_file_store.dart';
-import '../../driver/presentation/pod_screen.dart'
-    show
-        kDigitalSignatureConfirmation,
-        kDocumentEvidenceKind,
-        kSignatureEvidenceKind;
-import '../../driver/presentation/signature_pad_screen.dart';
+// Mismo proceso que la entrega del chofer (pedido del dueño): se reutiliza su
+// `kind` de evidencia del documento. Ya no hay firma del cliente.
+import '../../driver/presentation/pod_screen.dart' show kDocumentEvidenceKind;
 import '../domain/usecases/enqueue_delivery_photo.dart';
 import '../domain/usecases/record_pod.dart';
 import '../domain/usecases/upload_pod_photo.dart';
@@ -43,21 +38,19 @@ export 'widgets/pickup_pod_cards.dart' show kPhotoPreviewCacheWidth;
 /// no, sale igual sin la foto (regla 4: la entrega nunca espera a la red).
 const Duration kPodPhotoAttachBudget = Duration(milliseconds: 1500);
 
-/// Captura de la firma del cliente (inyectable: en tests no se abre el pad).
-typedef SignatureCapture = Future<Uint8List?> Function(BuildContext context);
-
-/// Por defecto, el mismo pad de firma a pantalla completa del chofer.
-final pickupSignatureCaptureProvider = Provider<SignatureCapture>(
-  (ref) => captureCustomerSignature,
-);
+/// Marcador de `confirmation` del recojo en mostrador de tienda. El backend
+/// reserva `STORE_PICKUP_HANDOVER` para este flujo (la confirmación es nullable
+/// para el mostrador, pero se manda el marcador). Ya no hay firma del cliente
+/// (decisión del dueño); la prueba es la FOTO obligatoria.
+const String kStorePickupConfirmation = 'STORE_PICKUP_HANDOVER';
 
 /// Entrega de un pedido que el CLIENTE retira en la tienda (recojo en tienda).
 ///
 /// Mismo proceso que la entrega del chofer: se escanean los productos del
-/// pedido, el cliente firma en pantalla, se toma la foto de la entrega
-/// (obligatoria) y, si se quiere, la del documento (opcional). Recién al tocar
-/// "Registrar entrega" se registra la prueba de entrega de cada producto y el
-/// pedido pasa a ENTREGADO. Escanear solo NO entrega nada.
+/// pedido, se toma la foto de la entrega (obligatoria) y, si se quiere, la del
+/// documento (opcional). Recién al tocar "Registrar entrega" se registra la
+/// prueba de entrega de cada producto y el pedido pasa a ENTREGADO. Escanear
+/// solo NO entrega nada.
 class PickupPodScreen extends ConsumerStatefulWidget {
   const PickupPodScreen({super.key, required this.shipment});
 
@@ -68,9 +61,6 @@ class PickupPodScreen extends ConsumerStatefulWidget {
 }
 
 class _PickupPodScreenState extends ConsumerState<PickupPodScreen> {
-  /// PNG de la firma del cliente.
-  Uint8List? _signature;
-
   File? _photoFile;
 
   /// Foto del documento (carnet) del cliente — evidencia OPCIONAL.
@@ -143,9 +133,9 @@ class _PickupPodScreenState extends ConsumerState<PickupPodScreen> {
         units.isNotEmpty &&
         _scanned.isEmpty &&
         units.every((u) => _delivered.contains(u.unitId));
-    // Se registra con TODOS los productos pendientes escaneados + firma + foto.
+    // Se registra con TODOS los productos pendientes escaneados + foto.
     final scanComplete = missing == 0 && _scanned.isNotEmpty;
-    final ready = scanComplete && _signature != null && _photoFile != null;
+    final ready = scanComplete && _photoFile != null;
     return Scaffold(
       appBar: AppBar(title: const Text('Recojo en tienda')),
       body: ResponsiveBody(
@@ -164,6 +154,11 @@ class _PickupPodScreenState extends ConsumerState<PickupPodScreen> {
                           children: [
                             PickupCustomerCard(shipment: _shipment),
                             const SizedBox(height: 16),
+                            // Si el cliente retira en su propio vehículo
+                            // (`transport_mode`), este no es un POD normal: se
+                            // ofrece el flujo de retiro en vehículo. Degrada: si
+                            // el backend no expone el modo, no aparece nada.
+                            _OwnVehiclePickupBanner(shipment: _shipment),
                           ],
                         ),
                         // Paso 1 (escanear) va PRIMERO: es la acción que abre el
@@ -177,12 +172,6 @@ class _PickupPodScreenState extends ConsumerState<PickupPodScreen> {
                         ),
                         SliverList.list(
                           children: [
-                            const SizedBox(height: 16),
-                            PickupSignatureCard(
-                              signature: _signature,
-                              busy: _busy,
-                              onSign: _sign,
-                            ),
                             const SizedBox(height: 16),
                             PickupPhotoCard(
                               photo: _photoFile,
@@ -278,11 +267,7 @@ class _PickupPodScreenState extends ConsumerState<PickupPodScreen> {
 
   /// Qué falta para poder registrar, con los productos ya escaneados.
   String _missingStepsText() {
-    final missing = [
-      if (_signature == null) 'la firma del cliente',
-      if (_photoFile == null) 'la foto de entrega',
-    ];
-    return 'Falta ${missing.join(' y ')}.';
+    return 'Falta la foto de entrega.';
   }
 
   /// Suma lo que el servidor ya tiene entregado a [_delivered]. Solo agrega:
@@ -297,11 +282,6 @@ class _PickupPodScreenState extends ConsumerState<PickupPodScreen> {
       // Lo que el servidor ya tiene entregado no se vuelve a registrar.
       _scanned.removeAll(missing);
     });
-  }
-
-  Future<void> _sign() async {
-    final png = await ref.read(pickupSignatureCaptureProvider)(context);
-    if (png != null && mounted) setState(() => _signature = png);
   }
 
   /// Comparte la foto de evidencia por el menú nativo (WhatsApp, etc.).
@@ -489,8 +469,8 @@ class _PickupPodScreenState extends ConsumerState<PickupPodScreen> {
     setState(() => _scanned.add(unitId));
   }
 
-  /// Snapshot del cliente para LIGAR la evidencia (firma/documento) a su
-  /// identidad (anti-fraude), igual que en la entrega del chofer.
+  /// Snapshot del cliente para LIGAR la evidencia (documento) a su identidad
+  /// (anti-fraude), igual que en la entrega del chofer.
   Map<String, Object?> _clientSnapshot(GpsFix? fix) => {
     'customer_name': _shipment.customerName,
     if (_shipment.customerPhone != null)
@@ -502,8 +482,8 @@ class _PickupPodScreenState extends ConsumerState<PickupPodScreen> {
     'captured_at': DateTime.now().toUtc().toIso8601String(),
   };
 
-  /// Registra la entrega: evidencia (documento y firma) a su cola y una prueba
-  /// de entrega por CADA producto escaneado. Offline-first: lo encolado cuenta
+  /// Registra la entrega: evidencia (documento) a su cola y una prueba de
+  /// entrega por CADA producto escaneado. Offline-first: lo encolado cuenta
   /// como registrado.
   Future<void> _register() async {
     setState(() => _busy = true);
@@ -526,24 +506,6 @@ class _PickupPodScreenState extends ConsumerState<PickupPodScreen> {
           // sigue.
         }
       }
-      final signature = _signature;
-      if (signature != null) {
-        final store = ref.read(signatureFileStoreProvider);
-        try {
-          final path = await store.save(signature);
-          await enqueue(
-            shipmentId: _shipment.id,
-            filePath: path,
-            kind: kSignatureEvidenceKind,
-            clientSnapshot: snapshot,
-          );
-          // La cola ya copió el archivo a su directorio persistente.
-          await store.discard(path);
-        } on Object {
-          // Sin disco para la imagen no se frena la entrega: el POD viaja
-          // igual con el marcador FIRMA_DIGITAL.
-        }
-      }
       final photoPath = await _photoPathForPod();
       if (!mounted) return;
 
@@ -554,7 +516,7 @@ class _PickupPodScreenState extends ConsumerState<PickupPodScreen> {
         final outcome = await recordPod(
           shipmentId: _shipment.id,
           unitId: unitId,
-          confirmation: kDigitalSignatureConfirmation,
+          confirmation: kStorePickupConfirmation,
           customerName: _shipment.customerName,
           photoPath: photoPath,
           location: Future.value(fix),
@@ -591,5 +553,57 @@ class _PickupPodScreenState extends ConsumerState<PickupPodScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+}
+
+/// Aviso que aparece SOLO si el envío lo retira el cliente en su propio vehículo
+/// (`transport_mode: customer_pickup_own_vehicle`). Ofrece el flujo de retiro en
+/// vehículo (endpoint y prueba distintos del POD normal). Lee el `transportMode`
+/// directo del envío (el cliente generado ya lo trae); degrada a nada si el
+/// backend no lo manda (`null`).
+class _OwnVehiclePickupBanner extends StatelessWidget {
+  const _OwnVehiclePickupBanner({required this.shipment});
+
+  final Shipment shipment;
+
+  @override
+  Widget build(BuildContext context) {
+    if (shipment.transportMode !=
+        ShipmentTransportMode.customerPickupOwnVehicle) {
+      return const SizedBox.shrink();
+    }
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Card(
+        color: theme.colorScheme.secondaryContainer,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'El cliente retira en su vehículo',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Este pedido lo carga el cliente en su propio vehículo. '
+                'Registralo con una foto del retiro.',
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () =>
+                    context.push('/store/pickup/vehicle', extra: shipment),
+                icon: const AnimatedAppIcon(AppIcon.deliver),
+                label: const Text('Registrar retiro en vehículo'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

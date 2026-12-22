@@ -4,7 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'status4.dart';
+import 'status5.dart';
 
 part 'integrations_evidence_evidence_id_validation_request_body.g.dart';
 
@@ -22,7 +22,7 @@ class IntegrationsEvidenceEvidenceIdValidationRequestBody {
   ) => _$IntegrationsEvidenceEvidenceIdValidationRequestBodyFromJson(json);
 
   /// Estado decidido por el validador (gana sobre ocr_document_number si viene)
-  final Status4? status;
+  final Status5? status;
 
   /// Número de documento leído por OCR; el backend lo cruza contra el del cliente
   @JsonKey(name: 'ocr_document_number')

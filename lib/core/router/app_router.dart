@@ -14,6 +14,7 @@ import '../../features/store/presentation/store_routes.dart';
 import '../../features/supervisor/presentation/supervisor_routes.dart';
 import '../../features/admin/presentation/admin_routes.dart';
 import '../../features/lookup/presentation/lookup_routes.dart';
+import '../../features/service/presentation/service_routes.dart';
 import '../../features/warehouse/presentation/warehouse_routes.dart';
 import '../../features/sync/presentation/sync_screen.dart';
 import '../auth/session.dart';
@@ -115,6 +116,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ...notificationsRoutes,
       ...settingsRoutes,
       ...warehouseRoutes,
+      ...serviceRoutes,
     ],
   );
 });

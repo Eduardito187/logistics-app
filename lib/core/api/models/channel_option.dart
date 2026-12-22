@@ -6,12 +6,16 @@ import 'package:json_annotation/json_annotation.dart';
 
 @JsonEnum()
 enum ChannelOption {
-  @JsonValue('retail')
-  retail('retail'),
-  @JsonValue('b2b')
-  b2b('b2b'),
-  @JsonValue('c2c')
-  c2c('c2c'),
+  @JsonValue('FCM')
+  fcm('FCM'),
+  @JsonValue('TELEGRAM')
+  telegram('TELEGRAM'),
+  @JsonValue('EMAIL')
+  email('EMAIL'),
+  @JsonValue('SMS')
+  sms('SMS'),
+  @JsonValue('WHATSAPP')
+  whatsapp('WHATSAPP'),
 
   /// Default value for all unparsed values, allows backward compatibility when adding new values on the backend.
   $unknown(null);

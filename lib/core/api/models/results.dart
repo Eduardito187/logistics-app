@@ -4,7 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'status10.dart';
+import 'status15.dart';
 
 part 'results.g.dart';
 
@@ -16,7 +16,7 @@ class Results {
       _$ResultsFromJson(json);
 
   final String sku;
-  final Status10 status;
+  final Status15 status;
   final String? message;
 
   Map<String, Object?> toJson() => _$ResultsToJson(this);

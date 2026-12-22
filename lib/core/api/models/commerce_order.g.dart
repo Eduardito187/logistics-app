@@ -18,6 +18,8 @@ CommerceOrder _$CommerceOrderFromJson(Map<String, dynamic> json) =>
           .map((e) => CommerceOrderLine.fromJson(e as Map<String, dynamic>))
           .toList(),
       customerId: json['customer_id'] as String?,
+      subtotalCents: (json['subtotal_cents'] as num?)?.toInt(),
+      discountCents: (json['discount_cents'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$CommerceOrderToJson(CommerceOrder instance) =>
@@ -26,6 +28,8 @@ Map<String, dynamic> _$CommerceOrderToJson(CommerceOrder instance) =>
       'customer_id': instance.customerId,
       'status': instance.status,
       'currency': instance.currency,
+      'subtotal_cents': instance.subtotalCents,
+      'discount_cents': instance.discountCents,
       'total_cents': instance.totalCents,
       'shipment_requested': instance.shipmentRequested,
       'ship_to': instance.shipTo,

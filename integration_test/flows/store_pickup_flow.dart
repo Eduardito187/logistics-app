@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:logistics_app/features/driver/presentation/pod_screen.dart'
-    show kDigitalSignatureConfirmation, kSignatureEvidenceKind;
+import 'package:logistics_app/features/store/presentation/pickup_pod_screen.dart'
+    show kStorePickupConfirmation;
 
 import '../support/e2e_app.dart';
 
 /// Flujo 4: tienda — recojo en tienda. El CLIENTE retira su pedido en el
-/// mostrador: se escanean los productos, el cliente firma, se saca la foto
-/// obligatoria y se registra la entrega (misma prueba de entrega que el
-/// chofer, pero la hace el personal de tienda).
+/// mostrador: se escanean los productos, se saca la foto obligatoria y se
+/// registra la entrega (misma prueba de entrega que el chofer, pero la hace
+/// el personal de tienda).
 void storePickupFlowTests() {
   group('Tienda: recojo del cliente en mostrador', () {
     setUp(e2eSetUp);
 
     testWidgets(
-      'escanea los dos productos, firma, saca la foto obligatoria y entrega',
+      'escanea los dos productos, saca la foto obligatoria y entrega',
       (tester) async {
         final photo = writeFakePhoto('pickup.png');
         final h = await pumpE2eApp(
@@ -51,28 +51,20 @@ void storePickupFlowTests() {
         await settle(tester);
 
         // Escaneados los dos: el botón pasa a registrar, aún deshabilitado
-        // (faltan firma y foto).
+        // (falta la foto).
         await pumpUntilFound(tester, registerButton());
         expect(scanButton(), findsNothing);
-        expect(tester.widget<FilledButton>(registerButton()).onPressed, isNull);
-        expect(find.textContaining('la firma del cliente'), findsOneWidget);
-
-        // --- Firma del cliente ----------------------------------------------
-        await tapVisible(tester, find.text('Firma del cliente'));
-        await pumpUntilFound(tester, find.text('Firmado por el cliente.'));
-
-        // Con firma pero sin foto, todavía no se registra.
         expect(tester.widget<FilledButton>(registerButton()).onPressed, isNull);
 
         // --- Foto de entrega (obligatoria) ----------------------------------
         await tapVisible(tester, find.text('Tomar foto'));
         await pumpUntilFound(tester, find.text('Volver a tomar'));
 
-        // Listo: firma + foto + productos. Se registra.
+        // Listo: foto + productos. Se registra.
         await pumpUntil(
           tester,
           () => tester.widget<FilledButton>(registerButton()).onPressed != null,
-          reason: 'Con firma y foto el botón de registrar debería habilitarse',
+          reason: 'Con la foto el botón de registrar debería habilitarse',
         );
         await tapVisible(tester, registerButton());
         await settle(tester);
@@ -87,18 +79,13 @@ void storePickupFlowTests() {
           vectorUnitId,
           'PROD-2',
         });
-        // Confirmación por firma digital y la foto subida (path real del backend).
+        // Confirmación con el marcador reservado del recojo en tienda y la foto
+        // subida (path real del backend).
         for (final pod in h.backend.proofsOfDelivery) {
-          expect(pod.confirmation, kDigitalSignatureConfirmation);
+          expect(pod.confirmation, kStorePickupConfirmation);
           expect(pod.photoPath, startsWith('evidence/pod-'));
         }
         expect(h.backend.delivered, contains('ship-store-1'));
-
-        // La firma viajó como evidencia por la cola de fotos.
-        expect(
-          h.photos.enqueued.where((e) => e.kind == kSignatureEvidenceKind),
-          hasLength(1),
-        );
 
         // Todo despachado: nada pendiente y ningún endpoint inesperado.
         expect(await h.pendingOutbox(), 0);

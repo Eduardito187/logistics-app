@@ -24,6 +24,7 @@ import '../models/get_app_fleet_pre_trip_checklists_latest_response.dart';
 import '../models/get_app_fleet_pre_trip_checklists_response.dart';
 import '../models/get_app_fleet_vehicles_response.dart';
 import '../models/get_app_fleet_vehicles_vehicle_id_fitness_response.dart';
+import '../models/get_app_watch_summary_response.dart';
 import '../models/patch_app_fleet_helpers_helper_id_availability_response.dart';
 import '../models/patch_app_fleet_vehicles_vehicle_id_status_response.dart';
 import '../models/post_app_fleet_crews_response.dart';
@@ -127,9 +128,19 @@ abstract class FleetClient {
     @Body() required AppFleetHelpersHelperIdAvailabilityRequestBody body,
   });
 
-  /// Get the authenticated driver's crew assignment for a date.
+  /// Compact day summary for the smartwatch (standalone).
   ///
-  /// Returns the vehicle (truck) and crew (driver + helpers) the admin assembled for the AUTHENTICATED driver on a date. The driver does not pick the vehicle; it is assigned. The account→driver link is `users.driver_id` (a by-value reference to fleet_drivers.id). Responds 404 (RFC 7807) when the authenticated account is not linked to a driver, or has no crew assembled for the date.
+  /// Compact summary for a STANDALONE smartwatch (no phone): next stop, "N of M" progress, unread inbox count and off-route state. Small payload on purpose (saves battery/data on the wrist). Resolves the authenticated crew member (driver by users.driver_id, or helper by users.helper_id) -> their vehicle of the day (crew) -> driver route. "N of M": N = attended + 1 capped to M, where attended = delivered + FAILED stops (a failed stop advances the counter; rescheduled do not); a closed route reports M and next_stop null. No route for the day -> has_route false with null fields (unread is still returned).
+  ///
+  /// [date] - Day to summarize (YYYY-MM-DD). Defaults to today in America/La_Paz.
+  @GET('/app/watch/summary')
+  Future<GetAppWatchSummaryResponse> appWatchSummary({
+    @Query('date') DateTime? date,
+  });
+
+  /// Get the authenticated crew member's assignment for a date.
+  ///
+  /// Returns the vehicle (truck) and crew (driver + helpers) the admin assembled for the AUTHENTICATED crew member on a date. Works for both the driver and a helper (role `tripulante`): the driver is resolved by `users.driver_id`, a helper by `users.helper_id` (both by-value references to fleet_drivers.id / fleet_helpers.id). The response shape is the same in either case. Neither picks the vehicle; it is assigned. Responds 404 (RFC 7807) when the authenticated account is linked to neither a driver nor a helper, or has no crew assembled for the date.
   ///
   /// [date] - Assembly date (YYYY-MM-DD). Defaults to today in America/La_Paz. A full ISO 8601 date-time is tolerated and normalized to the calendar date as written by the client.
   @GET('/app/fleet/my-crew')

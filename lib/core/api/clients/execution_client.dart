@@ -8,17 +8,25 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
+import '../models/app_admin_failure_reasons_code_request_body.dart';
+import '../models/app_admin_failure_reasons_request_body.dart';
+import '../models/app_deliveries_shipment_id_carrier_handoff_request_body.dart';
+import '../models/app_deliveries_shipment_id_resolve_failure_request_body.dart';
 import '../models/app_deliveries_shipment_id_store_drop_request_body.dart';
 import '../models/app_orders_order_number_vehicle_request_body.dart';
 import '../models/app_vehicles_vehicle_id_incidents_request_body.dart';
 import '../models/app_vehicles_vehicle_id_route_request_body.dart';
 import '../models/assign_shelf_location_request.dart';
 import '../models/close_transfer_with_shortage_request.dart';
+import '../models/delete_app_admin_failure_reasons_code_response.dart';
 import '../models/delivery_evidence_collection.dart';
 import '../models/delivery_issue_request.dart';
-import '../models/enum0.dart';
 import '../models/enum1.dart';
+import '../models/enum2.dart';
 import '../models/failed_delivery_request.dart';
+import '../models/get_app_admin_failure_reasons_response.dart';
+import '../models/get_app_config_failure_reasons_response.dart';
+import '../models/get_app_deliveries_shipment_id_carrier_hubs_response.dart';
 import '../models/get_app_deliveries_shipment_id_response.dart';
 import '../models/get_app_node_receptions_response.dart';
 import '../models/get_app_node_receptions_shipment_id_node_id_response.dart';
@@ -27,6 +35,7 @@ import '../models/get_app_vehicles_vehicle_id_route_response.dart';
 import '../models/integrations_evidence_evidence_id_validation_request_body.dart';
 import '../models/node_reception_request.dart';
 import '../models/open_node_reception_request.dart';
+import '../models/post_app_admin_failure_reasons_response.dart';
 import '../models/post_app_deliveries_failed_response.dart';
 import '../models/post_app_deliveries_photos_response.dart';
 import '../models/post_app_deliveries_proof_of_delivery_response.dart';
@@ -35,10 +44,14 @@ import '../models/post_app_deliveries_scans_node_reception_response.dart';
 import '../models/post_app_deliveries_scans_preparation_response.dart';
 import '../models/post_app_deliveries_scans_unload_response.dart';
 import '../models/post_app_deliveries_shipment_id_arrived_response.dart';
+import '../models/post_app_deliveries_shipment_id_carrier_handoff_response.dart';
 import '../models/post_app_deliveries_shipment_id_close_transfer_response.dart';
 import '../models/post_app_deliveries_shipment_id_complete_response.dart';
 import '../models/post_app_deliveries_shipment_id_issues_response.dart';
+import '../models/post_app_deliveries_shipment_id_resolve_failure_response.dart';
+import '../models/post_app_deliveries_shipment_id_skip_response.dart';
 import '../models/post_app_deliveries_shipment_id_store_drop_response.dart';
+import '../models/post_app_deliveries_shipment_id_unskip_response.dart';
 import '../models/post_app_labels_verify_response.dart';
 import '../models/post_app_node_receptions_reconcile_response.dart';
 import '../models/post_app_node_receptions_response.dart';
@@ -48,20 +61,25 @@ import '../models/post_app_node_receptions_units_response.dart';
 import '../models/post_app_orders_order_number_vehicle_response.dart';
 import '../models/post_app_vehicles_vehicle_id_incidents_response.dart';
 import '../models/post_app_vehicles_vehicle_id_route_close_response.dart';
+import '../models/post_app_vehicles_vehicle_id_route_reorder_response.dart';
 import '../models/post_app_vehicles_vehicle_id_route_response.dart';
 import '../models/post_app_vehicles_vehicle_id_route_start_response.dart';
 import '../models/post_integrations_evidence_evidence_id_validation_response.dart';
 import '../models/preparation_scan_request.dart';
 import '../models/proof_of_delivery_request.dart';
+import '../models/put_app_admin_failure_reasons_code_response.dart';
 import '../models/receive_unit_at_node_request.dart';
 import '../models/reconcile_node_reception_request.dart';
+import '../models/reorder_stops_request.dart';
 import '../models/route_lifecycle_request.dart';
 import '../models/scan_batch_request.dart';
 import '../models/scan_batch_response.dart';
 import '../models/scan_request.dart';
-import '../models/status2.dart';
+import '../models/skip_stop_request.dart';
+import '../models/status3.dart';
 import '../models/stop_arrived_request.dart';
 import '../models/unload_scan_request.dart';
+import '../models/unskip_stop_request.dart';
 import '../models/verify_label_request.dart';
 
 part 'execution_client.g.dart';
@@ -79,6 +97,53 @@ abstract class ExecutionClient {
     @Header('Idempotency-Key') String? idempotencyKey,
   });
 
+  /// List active delivery-failure reasons (driver picker)
+  @GET('/app/config/failure-reasons')
+  Future<GetAppConfigFailureReasonsResponse> listActiveFailureReasons();
+
+  /// List all delivery-failure reasons (admin)
+  @GET('/app/admin/failure-reasons')
+  Future<GetAppAdminFailureReasonsResponse> listFailureReasons();
+
+  /// Create a delivery-failure reason (admin)
+  @POST('/app/admin/failure-reasons')
+  Future<PostAppAdminFailureReasonsResponse> createFailureReason({
+    @Body() required AppAdminFailureReasonsRequestBody body,
+  });
+
+  /// Update a delivery-failure reason (admin).
+  ///
+  /// [code] - Reason slug (not a UUID).
+  @PUT('/app/admin/failure-reasons/{code}')
+  Future<PutAppAdminFailureReasonsCodeResponse> updateFailureReason({
+    @Path('code') required String code,
+    @Body() required AppAdminFailureReasonsCodeRequestBody body,
+  });
+
+  /// Deactivate (soft-delete) a delivery-failure reason (admin).
+  ///
+  /// [code] - Reason slug (not a UUID).
+  @DELETE('/app/admin/failure-reasons/{code}')
+  Future<DeleteAppAdminFailureReasonsCodeResponse> deactivateFailureReason({
+    @Path('code') required String code,
+  });
+
+  /// Resolve a failed delivery (reschedule, retry today, return to warehouse).
+  ///
+  /// Elige la salida tras una entrega fallida: reprogramar, reintentar hoy o devolver al almacén.
+  /// Solo aplicable a entregas con status=FAILED. Idempotente para la misma resolución; cambiar la.
+  /// resolución de un envío ya resuelto da 422.
+  ///
+  /// La resolución se persiste en la entrega y emite `execution.delivery_failure_resolved` para que.
+  /// tracking/notifications reaccionen (p.ej. RESCHEDULED mueve tracking a Reprogramado, RETRY_TODAY.
+  /// mueve a En Camino).
+  @POST('/app/deliveries/{shipmentId}/resolve-failure')
+  Future<PostAppDeliveriesShipmentIdResolveFailureResponse>
+  resolveDeliveryFailure({
+    @Path('shipmentId') required String shipmentId,
+    @Body() required AppDeliveriesShipmentIdResolveFailureRequestBody body,
+  });
+
   /// Driver drops a store-pickup (or transfer) shipment at its store.
   ///
   /// ENTREGA EN TIENDA del chofer. El camión deja en la tienda un pedido que el cliente retira ahí (o un traspaso): el chofer escanea los productos y saca una foto, sin firma ni documento. Este POST cierra la parada del chofer. El pedido NO queda entregado: queda «listo para retirar» (progress.ready_for_pickup_at = hora de esta entrega, y aparece en ready_for_pickup=true de esa tienda). Si es un pedido de cliente (store_pickup) se le avisa una sola vez que ya puede pasar a recogerlo; un traspaso no avisa. La entrega al cliente la registra después la tienda con la prueba de entrega de mostrador.
@@ -93,6 +158,43 @@ abstract class ExecutionClient {
     @Path('shipmentId') required String shipmentId,
     @Header('Idempotency-Key') String? idempotencyKey,
     @Body() AppDeliveriesShipmentIdStoreDropRequestBody? body,
+  });
+
+  /// Hand a shipment over to the carrier at its warehouse (outsourced flow).
+  ///
+  /// HANDOFF a la transportadora (flujo tercerizado): nuestro lado deja la carga en el almacén del tercero.
+  /// (nodo carrier_hub). Cierra el tramo propio del envío y lo marca «entregado a la transportadora».
+  /// (HANDED_TO_CARRIER). NO entrega al cliente: el envío sigue abierto y lo completa la transportadora. El.
+  /// actor (dispositivo/usuario) sale del token, nunca del cuerpo. Idempotente por Idempotency-Key.
+  ///
+  /// [idempotencyKey] - Offline idempotency key for the scan; a resend with the same key does not duplicate the fact. REQUIRED for every write scan: send it here or in the body field idempotency_key. A write with neither is rejected with 422.
+  @POST('/app/deliveries/{shipmentId}/carrier-handoff')
+  Future<PostAppDeliveriesShipmentIdCarrierHandoffResponse>
+  recordCarrierHandoff({
+    @Path('shipmentId') required String shipmentId,
+    @Body() required AppDeliveriesShipmentIdCarrierHandoffRequestBody body,
+    @Header('Idempotency-Key') String? idempotencyKey,
+  });
+
+  /// List valid carrier-handoff hubs for a shipment.
+  ///
+  /// Hubs (nodos carrier_hub/agency activos) válidos para dejar la carga al tercerizar un envío. La app.
+  /// muestra un SELECT con estos nodos en vez de que el chofer tipee/escanee el carrier_hub_node_id del.
+  /// POST /carrier-handoff. Orden: primero los del departamento de origen del envío, luego el resto.
+  /// carrier_id/carrier_name hoy siempre nulos (no hay vínculo nodo->transportadora). Alcance por envío.
+  /// igual que el resto. Paginación opt-in (sin meta si no se pasa page/cursor/per_page).
+  ///
+  /// [page] - 1-based page number for offset pagination (E-02). When present, the response is sliced and a `meta` object is added. Omitting all pagination params returns the full collection unchanged.
+  ///
+  /// [perPage] - Page size for offset or cursor pagination (max 200).
+  ///
+  /// [cursor] - Opaque cursor for cursor pagination (E-02), taken from a previous response's `meta.next_cursor`. Preferred over `page` for large, growing collections.
+  @GET('/app/deliveries/{shipmentId}/carrier-hubs')
+  Future<GetAppDeliveriesShipmentIdCarrierHubsResponse> listCarrierHandoffHubs({
+    @Path('shipmentId') required String shipmentId,
+    @Query('cursor') String? cursor,
+    @Query('page') int? page = 1,
+    @Query('per_page') int? perPage = 50,
   });
 
   /// Office closes an internal transfer that stayed open with a shortage.
@@ -118,7 +220,7 @@ abstract class ExecutionClient {
   Future<PostAppDeliveriesPhotosResponse> uploadDeliveryPhoto({
     @Part(name: 'shipment_id') required String shipmentId,
     @Part(name: 'photo') required File photo,
-    @Part(name: 'kind') Enum0? kind = Enum0.pod,
+    @Part(name: 'kind') Enum1? kind = Enum1.pod,
     @Header('Idempotency-Key') String? idempotencyKey,
   });
 
@@ -138,7 +240,7 @@ abstract class ExecutionClient {
   @POST('/app/deliveries/evidence')
   Future<DeliveryEvidenceCollection> captureDeliveryEvidence({
     @Part(name: 'shipment_id') required String shipmentId,
-    @Part(name: 'kind') required Enum1 kind,
+    @Part(name: 'kind') required Enum2 kind,
     @Part(name: 'photo') required File photo,
     @Part(name: 'customer_id') String? customerId,
     @Part(name: 'document_id') String? documentId,
@@ -182,6 +284,24 @@ abstract class ExecutionClient {
     @Path('shipmentId') required String shipmentId,
     @Body() required StopArrivedRequest body,
     @Header('Idempotency-Key') String? idempotencyKey,
+  });
+
+  /// Skip a stop — the driver cannot deliver now (temporary, reversible).
+  ///
+  /// Mark the stop as SKIPPED so the driver can continue with the next stop. The shipment stays on the route and can be unskipped later. Idempotent: re-skipping a stop that is already SKIPPED is a no-op.
+  @POST('/app/deliveries/{shipmentId}/skip')
+  Future<PostAppDeliveriesShipmentIdSkipResponse> skipRouteStop({
+    @Path('shipmentId') required String shipmentId,
+    @Body() required SkipStopRequest body,
+  });
+
+  /// Unskip a stop — restore it to PENDING so the driver can attempt delivery.
+  ///
+  /// Reverse a skip: the stop goes back to PENDING and the driver can deliver it. Idempotent: unskipping a stop that is already PENDING is a no-op.
+  @POST('/app/deliveries/{shipmentId}/unskip')
+  Future<PostAppDeliveriesShipmentIdUnskipResponse> unskipRouteStop({
+    @Path('shipmentId') required String shipmentId,
+    @Body() required UnskipStopRequest body,
   });
 
   /// Drain the offline queue in one request (per-item result, 207).
@@ -234,7 +354,7 @@ abstract class ExecutionClient {
     @Query('page') int? page = 1,
     @Query('per_page') int? perPage = 50,
     @Query('node_id') String? nodeId,
-    @Query('status') Status2? status,
+    @Query('status') Status3? status,
     @Query('cursor') String? cursor,
   });
 
@@ -384,6 +504,17 @@ abstract class ExecutionClient {
   Future<PostAppVehiclesVehicleIdRouteCloseResponse> closeDriverRoute({
     @Path('vehicleId') required String vehicleId,
     @Body() required RouteLifecycleRequest body,
+  });
+
+  /// Reorder the pending/skipped stops of the driver route.
+  ///
+  /// Replace the sequence of non-delivered stops on the open route. The list must contain exactly the same shipment ids as the current pending+skipped stops, in the desired new order.
+  ///
+  /// [vehicleId] - Vehicle UUID.
+  @POST('/app/vehicles/{vehicleId}/route/reorder')
+  Future<PostAppVehiclesVehicleIdRouteReorderResponse> reorderRouteStops({
+    @Path('vehicleId') required String vehicleId,
+    @Body() required ReorderStopsRequest body,
   });
 
   /// Report a vehicle incident (breakdown or accident) from the driver app.

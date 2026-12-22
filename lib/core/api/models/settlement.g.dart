@@ -26,10 +26,12 @@ Settlement _$SettlementFromJson(Map<String, dynamic> json) => Settlement(
   carrierName: json['carrier_name'] as String?,
   disputeReason: json['dispute_reason'] as String?,
   paymentReference: json['payment_reference'] as String?,
+  codCollectedCents: (json['cod_collected_cents'] as num?)?.toInt() ?? 0,
 );
 
 Map<String, dynamic> _$SettlementToJson(Settlement instance) =>
     <String, dynamic>{
+      'cod_collected_cents': instance.codCollectedCents,
       'vehicle_class': instance.vehicleClass,
       'id': instance.id,
       'carrier_id': instance.carrierId,

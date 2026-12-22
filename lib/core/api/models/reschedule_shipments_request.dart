@@ -4,6 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'reschedule_shipments_request_preset.dart';
 import 'scope.dart';
 
 part 'reschedule_shipments_request.g.dart';
@@ -12,10 +13,13 @@ part 'reschedule_shipments_request.g.dart';
 class RescheduleShipmentsRequest {
   const RescheduleShipmentsRequest({
     required this.scope,
-    required this.newDate,
-    required this.windowStart,
-    required this.windowEnd,
     this.notifyCustomer = false,
+    this.newDate,
+    this.windowStart,
+    this.windowEnd,
+    this.shiftId,
+    this.preset,
+    this.municipalityId,
     this.reason,
   });
 
@@ -24,12 +28,25 @@ class RescheduleShipmentsRequest {
 
   /// EXACTAMENTE uno de shipment_ids, vehicle_id o city. `route_date` acota vehicle_id / city al día comprometido actual.
   final Scope scope;
+
+  /// Requerido salvo que preset lo derive
   @JsonKey(name: 'new_date')
-  final DateTime newDate;
+  final DateTime? newDate;
+
+  /// Requerido salvo shift_id o preset
   @JsonKey(name: 'window_start')
-  final String windowStart;
+  final String? windowStart;
   @JsonKey(name: 'window_end')
-  final String windowEnd;
+  final String? windowEnd;
+
+  /// Turno de entrega del municipio (catalogo de capacidad)
+  @JsonKey(name: 'shift_id')
+  final String? shiftId;
+  final RescheduleShipmentsRequestPreset? preset;
+
+  /// Municipio para resolver turnos/presets
+  @JsonKey(name: 'municipality_id')
+  final String? municipalityId;
   final String? reason;
 
   /// Avisar al cliente de cada pedido reprogramado

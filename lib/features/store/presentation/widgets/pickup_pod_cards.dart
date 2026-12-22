@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,8 +9,8 @@ import '../../../../core/icons/icons.dart';
 import '../../../../core/widgets/async_value_view.dart';
 import '../../../../core/widgets/section_card.dart';
 import '../../../../core/widgets/status_pill.dart';
-// La firma y la vista previa de evidencia son las MISMAS piezas de la entrega
-// del chofer (mismo proceso, pedido del dueño): se reutilizan, no se duplican.
+// La vista previa de evidencia es la MISMA pieza de la entrega del chofer
+// (mismo proceso, pedido del dueño): se reutiliza, no se duplica.
 import '../../../driver/presentation/widgets/evidence_photo_preview.dart';
 import '../../domain/entities/unit_product.dart';
 import '../controllers/store_controllers.dart';
@@ -62,65 +61,6 @@ class PickupCustomerCard extends StatelessWidget {
   }
 }
 
-/// Paso 2: firma del cliente en pantalla (igual que la entrega del chofer).
-class PickupSignatureCard extends StatelessWidget {
-  const PickupSignatureCard({
-    super.key,
-    required this.signature,
-    required this.busy,
-    required this.onSign,
-  });
-
-  /// PNG de la firma, o `null` si el cliente todavía no firmó.
-  final Uint8List? signature;
-  final bool busy;
-  final VoidCallback onSign;
-
-  @override
-  Widget build(BuildContext context) {
-    final signature = this.signature;
-    return SectionCard(
-      title: '2 · Firma del cliente',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (signature != null) ...[
-            const Text('Firmado por el cliente.'),
-            const SizedBox(height: 8),
-            Container(
-              height: 120,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                ),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              padding: const EdgeInsets.all(8),
-              child: SignaturePreview(
-                key: const ValueKey('signature-preview'),
-                png: signature,
-              ),
-            ),
-          ] else
-            const Text('Pedile al cliente que firme.'),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: busy ? null : onSign,
-            icon: const AnimatedAppIcon(
-              AppIcon.signature,
-              excludeFromSemantics: true,
-            ),
-            label: Text(
-              signature == null ? 'Firma del cliente' : 'Volver a firmar',
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Opcional: foto del documento (carnet) del cliente. Va al final porque no es
 /// un paso obligatorio del retiro (por eso no lleva número de paso).
 class PickupDocumentCard extends StatelessWidget {
@@ -165,7 +105,7 @@ class PickupDocumentCard extends StatelessWidget {
   }
 }
 
-/// Paso 3: foto de entrega (obligatoria) con su vista previa reducida.
+/// Paso 2: foto de entrega (obligatoria) con su vista previa reducida.
 class PickupPhotoCard extends StatelessWidget {
   const PickupPhotoCard({
     super.key,
@@ -186,7 +126,7 @@ class PickupPhotoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final photo = this.photo;
     return SectionCard(
-      title: '3 · Foto de entrega (obligatoria)',
+      title: '2 · Foto de entrega (obligatoria)',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -255,7 +195,7 @@ class PickupPhotoCard extends StatelessWidget {
 /// Paso 1: productos del pedido (foto, nombre, SKU, código de etiqueta) con su
 /// estado (entregado / escaneado / pendiente). Es el PRIMER paso del retiro: el
 /// personal de tienda ubica cada producto en su almacén y lo escanea; recién con
-/// todo escaneado se piden la firma y la foto.
+/// todo escaneado se pide la foto.
 ///
 /// Es un SLIVER (va dentro de un `CustomScrollView`): las filas se construyen a
 /// demanda y solo se decodifican las fotos visibles, aunque el pedido traiga

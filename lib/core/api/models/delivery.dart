@@ -6,7 +6,7 @@ import 'package:json_annotation/json_annotation.dart';
 
 import 'delivery_evidence_file.dart';
 import 'delivery_status.dart';
-import 'failure_reason.dart';
+import 'failure_resolution.dart';
 import 'scan_event.dart';
 import 'store_drop_missing_unit.dart';
 
@@ -38,6 +38,11 @@ class Delivery {
     this.storeDropNodeId,
     this.podPhotoPending,
     this.failureReason,
+    this.failureResolution,
+    this.failureResolvedBy,
+    this.failureResolutionTargetDate,
+    this.codAmountCents,
+    this.codCurrency,
     this.withShortage,
     this.shortageClosedAt,
     this.shortageCloseReason,
@@ -100,8 +105,30 @@ class Delivery {
   /// Opción A (POD asíncrono): la entrega se cerró pero la foto todavía no subió. Se liga sola cuando llega por POST /app/deliveries/photos. La foto sigue siendo obligatoria, solo que puede llegar después.
   @JsonKey(name: 'pod_photo_pending')
   final bool? podPhotoPending;
+
+  /// Code del motivo de no-entrega (del catálogo configurable; ver FailureReasonCatalogItem). Puede ser uno de los 5 de fábrica o un code custom.
   @JsonKey(name: 'failure_reason')
-  final FailureReason? failureReason;
+  final String? failureReason;
+
+  /// Salida elegida tras el fallo (RESCHEDULED/RETRY_TODAY/RETURN_TO_WAREHOUSE). Null si aún no se resolvió.
+  @JsonKey(name: 'failure_resolution')
+  final FailureResolution? failureResolution;
+
+  /// ID del usuario que eligió la resolución.
+  @JsonKey(name: 'failure_resolved_by')
+  final String? failureResolvedBy;
+
+  /// Fecha objetivo de la re-entrega (solo si resolution=RESCHEDULED).
+  @JsonKey(name: 'failure_resolution_target_date')
+  final DateTime? failureResolutionTargetDate;
+
+  /// Monto COD adeudado por el envio, en centavos. Null si el envio no es contra-entrega. El POD de la app lo usa para autocompletar el cobro.
+  @JsonKey(name: 'cod_amount_cents')
+  final int? codAmountCents;
+
+  /// Moneda ISO 4217 del COD. Null si no hay COD.
+  @JsonKey(name: 'cod_currency')
+  final String? codCurrency;
   final List<ScanEvent> scans;
 
   /// Traspaso cerrado con faltantes: entregado aunque no llegaron todos los productos (conciliación con diferencias o cierre manual de oficina).

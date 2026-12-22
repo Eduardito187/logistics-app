@@ -19,6 +19,9 @@ Lot _$LotFromJson(Map<String, dynamic> json) => Lot(
   unitCost: Money.fromJson(json['unit_cost'] as Map<String, dynamic>),
   receivedAt: DateTime.parse(json['received_at'] as String),
   goodsReceiptRef: json['goods_receipt_ref'] as String?,
+  expiresAt: json['expires_at'] == null
+      ? null
+      : DateTime.parse(json['expires_at'] as String),
 );
 
 Map<String, dynamic> _$LotToJson(Lot instance) => <String, dynamic>{
@@ -34,4 +37,5 @@ Map<String, dynamic> _$LotToJson(Lot instance) => <String, dynamic>{
   'unit_cost': instance.unitCost,
   'received_at': instance.receivedAt.toIso8601String(),
   'goods_receipt_ref': instance.goodsReceiptRef,
+  'expires_at': instance.expiresAt?.toIso8601String(),
 };

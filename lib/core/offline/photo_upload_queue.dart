@@ -320,7 +320,7 @@ class PhotoUploadQueue {
     }
   }
 
-  Enum0 _kindToEnum(String kind) => kind == 'damage' ? Enum0.damage : Enum0.pod;
+  Enum1 _kindToEnum(String kind) => kind == 'damage' ? Enum1.damage : Enum1.pod;
 }
 
 final photoUploadQueueProvider = Provider<PhotoUploadQueue>(

@@ -132,7 +132,7 @@ Delivery buildDelivery({
   DeliveryStatus status = DeliveryStatus.loaded,
   List<ScanEvent> scans = const [],
   String? podConfirmation,
-  FailureReason? failureReason,
+  String? failureReason,
 }) => Delivery(
   reference: 'REF-1',
   id: id,
