@@ -196,11 +196,13 @@ class _ChecklistDraft {
   bool passed;
   final TextEditingController note;
 
-  ServiceChecklistItem toJson() => ServiceChecklistItem(
+  /// Devuelve un mapa JSON (no el objeto): el payload de la cola se persiste en
+  /// Drift y se recarga como `Map`, así que debe ser JSON puro.
+  Map<String, Object?> toJson() => ServiceChecklistItem(
     label: label,
     passed: passed,
     note: note.text.trim().isEmpty ? null : note.text.trim(),
-  );
+  ).toJson();
 }
 
 class _ChecklistField extends StatelessWidget {

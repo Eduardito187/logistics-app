@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,7 +68,12 @@ void main() {
         ],
       );
       final capturing = _CapturingDio();
-      final ds = _dataSource(capturing.build({'data': returned.toJson()}));
+      // Dio serializa el body con jsonEncode en la red real (los enums del
+      // contrato se vuelven String vía `toJson`); el doble resuelve sin red, así
+      // que round-trip por JSON para que la respuesta sea fiel al cable.
+      final ds = _dataSource(
+        capturing.build(jsonDecode(jsonEncode({'data': returned.toJson()}))),
+      );
 
       final route = await ds.reorderRouteStops(
         vehicleId: 'v1',
