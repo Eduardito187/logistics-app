@@ -8,10 +8,12 @@ part of 'lines.dart';
 
 Lines _$LinesFromJson(Map<String, dynamic> json) => Lines(
   sku: json['sku'] as String,
-  expectedQuantity: (json['expected_quantity'] as num).toInt(),
+  quantity: (json['quantity'] as num).toInt(),
+  unitCostCents: (json['unit_cost_cents'] as num).toInt(),
 );
 
 Map<String, dynamic> _$LinesToJson(Lines instance) => <String, dynamic>{
   'sku': instance.sku,
-  'expected_quantity': instance.expectedQuantity,
+  'quantity': instance.quantity,
+  'unit_cost_cents': instance.unitCostCents,
 };

@@ -36,7 +36,7 @@ AppConfigData _data({
         'outbox_drain_seconds': 120,
         'app_config_seconds': 600,
       },
-  field: AppConfigField(geofenceRadiusM: geofence),
+  field: AppConfigField(geofenceRadiusM: geofence, signatureRequired: false),
 );
 
 void main() {

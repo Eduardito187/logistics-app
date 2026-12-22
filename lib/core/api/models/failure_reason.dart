@@ -4,6 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+/// Motivos de fábrica de no-entrega. El catálogo real es configurable (ver FailureReasonCatalogItem); este enum documenta los 5 sembrados por defecto. Un envío puede quedar guardado con un code configurable fuera de esta lista.
 @JsonEnum()
 enum FailureReason {
   @JsonValue('CUSTOMER_ABSENT')

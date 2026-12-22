@@ -8,21 +8,11 @@ part 'meta9.g.dart';
 
 @JsonSerializable()
 class Meta9 {
-  const Meta9({
-    required this.total,
-    required this.page,
-    required this.perPage,
-    required this.lastPage,
-  });
+  const Meta9({required this.count});
 
   factory Meta9.fromJson(Map<String, Object?> json) => _$Meta9FromJson(json);
 
-  final int total;
-  final int page;
-  @JsonKey(name: 'per_page')
-  final int perPage;
-  @JsonKey(name: 'last_page')
-  final int lastPage;
+  final int count;
 
   Map<String, Object?> toJson() => _$Meta9ToJson(this);
 }

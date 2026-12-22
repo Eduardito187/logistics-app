@@ -28,6 +28,15 @@ CommerceProduct _$CommerceProductFromJson(Map<String, dynamic> json) =>
       sellerId: json['seller_id'] as String?,
       categoryId: json['category_id'] as String?,
       description: json['description'] as String?,
+      barcodes: (json['barcodes'] as List<dynamic>?)
+          ?.map((e) => ProductBarcode.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      supplier: json['supplier'] == null
+          ? null
+          : SupplierRef.fromJson(json['supplier'] as Map<String, dynamic>),
+      priority: json['priority'] == null
+          ? null
+          : ProductPriority.fromJson(json['priority'] as String),
     );
 
 Map<String, dynamic> _$CommerceProductToJson(CommerceProduct instance) =>
@@ -42,4 +51,7 @@ Map<String, dynamic> _$CommerceProductToJson(CommerceProduct instance) =>
       'status': instance.status,
       'variants': instance.variants,
       'media': instance.media,
+      'barcodes': instance.barcodes,
+      'supplier': instance.supplier,
+      'priority': instance.priority,
     };

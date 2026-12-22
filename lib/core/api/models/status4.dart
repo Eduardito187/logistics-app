@@ -4,15 +4,14 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-/// Estado decidido por el validador (gana sobre ocr_document_number si viene)
 @JsonEnum()
 enum Status4 {
-  @JsonValue('ok')
-  ok('ok'),
-  @JsonValue('review')
-  review('review'),
-  @JsonValue('mismatch')
-  mismatch('mismatch'),
+  @JsonValue('DRAFT')
+  draft('DRAFT'),
+  @JsonValue('PROPOSED')
+  proposed('PROPOSED'),
+  @JsonValue('PUBLISHED')
+  published('PUBLISHED'),
 
   /// Default value for all unparsed values, allows backward compatibility when adding new values on the backend.
   $unknown(null);

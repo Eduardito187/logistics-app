@@ -4,7 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'audience.dart';
+import 'audience2.dart';
 
 part 'app_broadcasts_request_body.g.dart';
 
@@ -21,7 +21,7 @@ class AppBroadcastsRequestBody {
       _$AppBroadcastsRequestBodyFromJson(json);
 
   /// Al menos una audiencia efectiva: role, node_id o user_ids no vacío. `role` y `node_id` juntos se combinan con AND; `user_ids` se suma. El push FCM del aviso lleva data {type: "inbox", id}.
-  final Audience audience;
+  final Audience2 audience;
   final String title;
   final String body;
 

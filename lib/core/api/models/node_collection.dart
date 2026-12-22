@@ -4,7 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'meta7.dart';
+import 'meta8.dart';
 import 'node.dart';
 
 part 'node_collection.g.dart';
@@ -17,7 +17,7 @@ class NodeCollection {
       _$NodeCollectionFromJson(json);
 
   final List<Node> data;
-  final Meta7 meta;
+  final Meta8 meta;
 
   Map<String, Object?> toJson() => _$NodeCollectionToJson(this);
 }

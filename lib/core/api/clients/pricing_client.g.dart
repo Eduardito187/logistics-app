@@ -23,7 +23,7 @@ class _PricingClient implements PricingClient {
   @override
   Future<GetChannelsPricingPriceResponse> getPrice({
     required String sku,
-    ChannelOption? channel,
+    ChannelOption2? channel,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
@@ -96,7 +96,7 @@ class _PricingClient implements PricingClient {
   Future<GetIntegrationsPricingPriceListsResponse> listPriceLists({
     int? page = 1,
     int? perPage = 50,
-    ChannelOption? channel,
+    ChannelOption2? channel,
     String? cursor,
   }) async {
     final _extra = <String, dynamic>{};

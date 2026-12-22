@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api/models/shipment.dart';
+import '../../../core/api/models/shipment_transport_mode.dart';
 import '../../../core/icons/icons.dart';
 import '../../../core/layout/responsive_body.dart';
 import '../../../core/location/location_service.dart';
@@ -22,7 +23,6 @@ import '../../driver/presentation/pod_screen.dart' show kDocumentEvidenceKind;
 import '../domain/usecases/enqueue_delivery_photo.dart';
 import '../domain/usecases/record_pod.dart';
 import '../domain/usecases/upload_pod_photo.dart';
-import '../data/datasources/customer_pickup_data_source.dart';
 import 'controllers/store_controllers.dart';
 import 'controllers/store_shipments_notifier.dart';
 import 'unit_scan.dart';
@@ -558,19 +558,20 @@ class _PickupPodScreenState extends ConsumerState<PickupPodScreen> {
 
 /// Aviso que aparece SOLO si el envío lo retira el cliente en su propio vehículo
 /// (`transport_mode: customer_pickup_own_vehicle`). Ofrece el flujo de retiro en
-/// vehículo (endpoint y prueba distintos del POD normal). Degrada a nada si el
-/// backend no expone todavía el `transport_mode`.
-class _OwnVehiclePickupBanner extends ConsumerWidget {
+/// vehículo (endpoint y prueba distintos del POD normal). Lee el `transportMode`
+/// directo del envío (el cliente generado ya lo trae); degrada a nada si el
+/// backend no lo manda (`null`).
+class _OwnVehiclePickupBanner extends StatelessWidget {
   const _OwnVehiclePickupBanner({required this.shipment});
 
   final Shipment shipment;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isOwnVehicle =
-        ref.watch(isCustomerOwnVehiclePickupProvider(shipment.id)).value ??
-        false;
-    if (!isOwnVehicle) return const SizedBox.shrink();
+  Widget build(BuildContext context) {
+    if (shipment.transportMode !=
+        ShipmentTransportMode.customerPickupOwnVehicle) {
+      return const SizedBox.shrink();
+    }
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),

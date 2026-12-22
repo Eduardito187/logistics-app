@@ -94,10 +94,121 @@ class _CatalogClient implements CatalogClient {
   }
 
   @override
+  Future<PutIntegrationsCatalogProductsSkuBarcodesResponse>
+  setCatalogProductBarcodes({
+    required String sku,
+    required ProductBarcodesInput body,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options =
+        _setStreamType<PutIntegrationsCatalogProductsSkuBarcodesResponse>(
+          Options(method: 'PUT', headers: _headers, extra: _extra)
+              .compose(
+                _dio.options,
+                '/integrations/catalog/products/${sku}/barcodes',
+                queryParameters: queryParameters,
+                data: _data,
+              )
+              .copyWith(
+                baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl),
+              ),
+        );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late PutIntegrationsCatalogProductsSkuBarcodesResponse _value;
+    try {
+      _value = PutIntegrationsCatalogProductsSkuBarcodesResponse.fromJson(
+        _result.data!,
+      );
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<PutIntegrationsCatalogProductsSkuSupplierResponse>
+  setCatalogProductSupplier({
+    required String sku,
+    required SupplierRef body,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options =
+        _setStreamType<PutIntegrationsCatalogProductsSkuSupplierResponse>(
+          Options(method: 'PUT', headers: _headers, extra: _extra)
+              .compose(
+                _dio.options,
+                '/integrations/catalog/products/${sku}/supplier',
+                queryParameters: queryParameters,
+                data: _data,
+              )
+              .copyWith(
+                baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl),
+              ),
+        );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late PutIntegrationsCatalogProductsSkuSupplierResponse _value;
+    try {
+      _value = PutIntegrationsCatalogProductsSkuSupplierResponse.fromJson(
+        _result.data!,
+      );
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<PutIntegrationsCatalogProductsSkuPriorityResponse>
+  setCatalogProductPriority({
+    required String sku,
+    required IntegrationsCatalogProductsSkuPriorityRequestBody body,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options =
+        _setStreamType<PutIntegrationsCatalogProductsSkuPriorityResponse>(
+          Options(method: 'PUT', headers: _headers, extra: _extra)
+              .compose(
+                _dio.options,
+                '/integrations/catalog/products/${sku}/priority',
+                queryParameters: queryParameters,
+                data: _data,
+              )
+              .copyWith(
+                baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl),
+              ),
+        );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late PutIntegrationsCatalogProductsSkuPriorityResponse _value;
+    try {
+      _value = PutIntegrationsCatalogProductsSkuPriorityResponse.fromJson(
+        _result.data!,
+      );
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
   Future<GetChannelsCatalogProductsResponse> listCatalogProducts({
     int? page = 1,
     int? perPage = 50,
-    Status8? status,
+    Status13? status,
     String? cursor,
   }) async {
     final _extra = <String, dynamic>{};

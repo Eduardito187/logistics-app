@@ -29,10 +29,15 @@ class Settlement {
     this.carrierName,
     this.disputeReason,
     this.paymentReference,
+    this.codCollectedCents = 0,
   });
 
   factory Settlement.fromJson(Map<String, Object?> json) =>
       _$SettlementFromJson(json);
+
+  /// COD collected by the carrier on deliveries, in cents; informational, to net against the amount owed.
+  @JsonKey(name: 'cod_collected_cents')
+  final int codCollectedCents;
 
   /// Vehicle class the service was tariffed with; null for historical settlements or when ambiguous.
   @JsonKey(name: 'vehicle_class')

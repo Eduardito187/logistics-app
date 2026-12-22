@@ -6,6 +6,7 @@ import 'package:json_annotation/json_annotation.dart';
 
 import 'address_confidence_level.dart';
 import 'delivery_mode.dart';
+import 'order_lookup_item_transport_mode.dart';
 import 'order_lookup_node_ref.dart';
 import 'order_lookup_tracking.dart';
 import 'order_source.dart';
@@ -37,6 +38,9 @@ class OrderLookupItem {
     this.deliveryMode,
     this.addressParts,
     this.shortAddress,
+    this.customerId,
+    this.transportMode,
+    this.businessAccountId,
     this.customerDocumentId,
     this.customerPhone,
     this.customerEmail,
@@ -67,6 +71,18 @@ class OrderLookupItem {
   final String externalId;
   @JsonKey(name: 'customer_name')
   final String customerName;
+
+  /// Stable customer identity (B2B/corporate). Null for retail/walk-in.
+  @JsonKey(name: 'customer_id')
+  final String? customerId;
+
+  /// Transport modality for the shipment (OLA 4.2).
+  @JsonKey(name: 'transport_mode')
+  final OrderLookupItemTransportMode? transportMode;
+
+  /// B2B business account reference. Null for B2C.
+  @JsonKey(name: 'business_account_id')
+  final String? businessAccountId;
 
   /// Customer identity document (CI / NIT)
   @JsonKey(name: 'customer_document_id')

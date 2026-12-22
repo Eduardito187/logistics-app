@@ -8,7 +8,7 @@ part of 'results.dart';
 
 Results _$ResultsFromJson(Map<String, dynamic> json) => Results(
   sku: json['sku'] as String,
-  status: Status10.fromJson(json['status'] as String),
+  status: Status15.fromJson(json['status'] as String),
   message: json['message'] as String?,
 );
 

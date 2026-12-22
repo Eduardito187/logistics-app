@@ -8,8 +8,6 @@ import 'package:logistics_app/core/network/api_exception.dart';
 import 'package:logistics_app/core/scanning/scanner_screen.dart';
 import 'package:logistics_app/features/lookup/data/order_lookup_data_source.dart';
 import 'package:logistics_app/features/lookup/domain/order_stage.dart';
-import 'package:logistics_app/features/lookup/domain/shipment_balance.dart';
-import 'package:logistics_app/features/lookup/domain/shipment_balance_line.dart';
 import 'package:logistics_app/features/lookup/domain/shipment_leg.dart';
 import 'package:logistics_app/features/lookup/presentation/lookup_routes.dart';
 import 'package:logistics_app/features/lookup/presentation/order_lookup_screen.dart';
@@ -180,7 +178,7 @@ void main() {
         deliveredUnits: 2,
         pendingUnits: 5,
         lines: [
-          ShipmentBalanceLine(
+          Lines5(
             sku: 'COL-QUEEN',
             productName: 'Colchón',
             total: 7,

@@ -8,11 +8,13 @@ part 'meta.g.dart';
 
 @JsonSerializable()
 class Meta {
-  const Meta({this.count});
+  const Meta({required this.count, required this.shipmentId});
 
   factory Meta.fromJson(Map<String, Object?> json) => _$MetaFromJson(json);
 
-  final int? count;
+  final int count;
+  @JsonKey(name: 'shipment_id')
+  final String shipmentId;
 
   Map<String, Object?> toJson() => _$MetaToJson(this);
 }

@@ -25,47 +25,18 @@ por Dio directo de:
 - `POST /app/service/orders/{serviceOrderId}/resolve` (body `photo_urls: string[]` ≥1 **requerido**
   + `checklist: [{label, passed, note?}]`, 202)
 
-### Falta backend
+### Estado backend (verificado en el spec actual 2026-12-22 — casi todo YA está)
 
-1. **Ability / capability `service.view`.** Hoy NINGÚN token la trae y no hay capability de menú para
-   esto. La tarjeta de inicio está gateada por `requiredAbility: 'service.view'` → queda invisible
-   hasta que la emitas (mismo patrón que `tripulante`). **Pido:** agregar `service.view` a las
-   abilities del rol que haga servicio técnico (entra como chofer) y, si vas a exponer `capabilities`
-   en `/app/me`, sumar `service.view` ahí. Sin regresión: sin la ability nadie la ve.
+1. **✅ `service.view` YA está en el spec** (como ability). La tarjeta de inicio está gateada por
+   `requiredAbility: 'service.view'` → aparece sola en cuanto el token del usuario la traiga. **Lo
+   único a confirmar:** que el backend EMITA `service.view` al rol que hace servicio técnico (entra
+   como chofer) y, si expone `capabilities` en `/app/me`, que la incluya. Sin regresión: sin la
+   ability nadie la ve.
 
-2. **🔴 GAP — endpoint para subir la foto del servicio.** `resolve` exige `photo_urls` (URLs ya
-   subidas), pero el único uploader que existe (`POST /app/deliveries/photos`) **requiere
-   `shipment_id`** y una orden de servicio puede no tener envío. La app no tiene forma de convertir la
-   foto de la cámara en una URL. **Propuesta de contrato:**
-
-   ```yaml
-   /app/service/orders/{serviceOrderId}/photos:
-     post:
-       tags: [Service]
-       summary: Sube una foto de evidencia de la orden de servicio
-       requestBody:
-         content:
-           multipart/form-data:
-             schema:
-               type: object
-               required: [photo]
-               properties:
-                 photo: { type: string, format: binary }
-       responses:
-         '201':
-           content:
-             application/json:
-               schema:
-                 type: object
-                 properties:
-                   data:
-                     type: object
-                     properties:
-                       url: { type: string }   # la URL que luego va en resolve.photo_urls
-   ```
-
-   Mientras no exista: la pantalla "Resolver" degrada (no puede completar el resolve sin URLs). Al
-   desplegar, la app sube cada foto por este endpoint y manda las URLs en `resolve`.
+2. **✅ El uploader de foto de servicio YA EXISTE** (`POST /app/service/orders/{serviceOrderId}/photos`
+   multipart `photo` → `{data:{url}}`, idempotente). Mi data source ya le pega. NO era un gap (yo lo
+   había marcado como propuesto; está en el contrato). **Solo a confirmar:** que esté desplegado en
+   staging.
 
 3. **(menor) Crear / cancelar / reprogramar** no están en el contrato. La app hoy solo consume y
    resuelve. Si el dueño quiere que el técnico reprograme/cancele desde el teléfono, hace falta
@@ -103,16 +74,17 @@ preferida; o (b) confirmás que `proof_reference` es duro y bloqueo el registro 
 offline-first). Con red, la app sube la foto primero y manda `proof_reference` con el `path` real, así
 que el camino online ya cumple el contrato tal cual está.
 
-### Falta backend
+### Estado backend (verificado en el spec actual 2026-12-22)
 
-1. **`transport_mode` legible en la proyección que consume la app.** Hoy `customer_pickup_own_vehicle`
-   NO llega en un campo que la app pueda leer sin adivinar: el `DeliveryMode` del envío lo
-   deserializa como `$unknown`. **Pido:** exponer `transport_mode` (enum estable) en el
-   `ShipmentView`/`DriverRouteStop`/lo que use la pantalla de consulta y la del chofer, para decidir
-   si mostrar "Registrar retiro en vehículo". Aditivo, no mueve estado.
+1. **✅ `transport_mode` YA está en el schema `Shipment`** del spec (enum
+   `own_fleet`/`third_party`/`customer_pickup_own_vehicle`, OLA 4.2). NO era un gap (yo lo había
+   marcado como "exponer"). La app lo lee por Dio directo solo porque la copia generada del cliente
+   está atrasada; al regenerar se lee de `Shipment.transportMode`. **Solo a confirmar:** desplegado en
+   staging.
 2. **Confirmar la superficie**: ¿esta acción la hace la **tienda** (mostrador) o el **chofer**? La app
    la deja lista en el contexto del envío; decímelo y la coloco donde corresponda.
-3. Cuando lo despliegues: regen del cliente + pasar el Dio directo al generado.
+3. **El único punto abierto de verdad es la tensión offline** (abajo): el spec exige `proof_reference`
+   y no tiene `has_photo`.
 
 ---
 

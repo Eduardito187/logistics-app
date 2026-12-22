@@ -9,7 +9,7 @@ part of 'reception.dart';
 Reception _$ReceptionFromJson(Map<String, dynamic> json) => Reception(
   status: json['status'] == null
       ? null
-      : Status11.fromJson(json['status'] as String),
+      : Status16.fromJson(json['status'] as String),
   expectedCount: (json['expected_count'] as num?)?.toInt(),
   receivedCount: (json['received_count'] as num?)?.toInt(),
   missingCount: (json['missing_count'] as num?)?.toInt(),

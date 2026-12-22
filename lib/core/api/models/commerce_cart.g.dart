@@ -16,6 +16,13 @@ CommerceCart _$CommerceCartFromJson(Map<String, dynamic> json) => CommerceCart(
       .toList(),
   totalCents: (json['total_cents'] as num).toInt(),
   customerId: json['customer_id'] as String?,
+  subtotalCents: (json['subtotal_cents'] as num?)?.toInt(),
+  discountCents: (json['discount_cents'] as num?)?.toInt(),
+  freeShipping: json['free_shipping'] as bool?,
+  couponCode: json['coupon_code'] as String?,
+  appliedPromotions: (json['applied_promotions'] as List<dynamic>?)
+      ?.map((e) => CommerceAppliedPromotion.fromJson(e as Map<String, dynamic>))
+      .toList(),
 );
 
 Map<String, dynamic> _$CommerceCartToJson(CommerceCart instance) =>
@@ -26,5 +33,10 @@ Map<String, dynamic> _$CommerceCartToJson(CommerceCart instance) =>
       'status': instance.status,
       'currency': instance.currency,
       'lines': instance.lines,
+      'subtotal_cents': instance.subtotalCents,
+      'discount_cents': instance.discountCents,
       'total_cents': instance.totalCents,
+      'free_shipping': instance.freeShipping,
+      'coupon_code': instance.couponCode,
+      'applied_promotions': instance.appliedPromotions,
     };

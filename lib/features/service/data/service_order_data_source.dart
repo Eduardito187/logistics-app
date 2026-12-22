@@ -69,9 +69,11 @@ class ServiceOrderDataSource {
     }
   }
 
-  /// Sube una foto de evidencia de la orden y devuelve su URL. Contrato
-  /// PROPUESTO (aún no en el spec): `POST /app/service/orders/{id}/photos`
-  /// multipart (campo `photo`) → `{data:{url}}`. Ver docs/backend-requests.
+  /// Sube una foto de evidencia de la orden y devuelve su URL.
+  /// `POST /app/service/orders/{id}/photos` multipart (campo `photo`) →
+  /// `{data:{url}}`, idempotente. YA está en el spec del backend (existe porque
+  /// una orden de servicio puede no tener envío y el uploader de POD exige
+  /// `shipment_id`); va por Dio directo solo hasta el próximo regen del cliente.
   Future<String> uploadPhoto({
     required String serviceOrderId,
     required String filePath,

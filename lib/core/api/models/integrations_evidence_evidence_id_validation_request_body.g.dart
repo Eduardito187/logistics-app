@@ -12,7 +12,7 @@ _$IntegrationsEvidenceEvidenceIdValidationRequestBodyFromJson(
 ) => IntegrationsEvidenceEvidenceIdValidationRequestBody(
   status: json['status'] == null
       ? null
-      : Status4.fromJson(json['status'] as String),
+      : Status5.fromJson(json['status'] as String),
   ocrDocumentNumber: json['ocr_document_number'] as String?,
   detail: json['detail'] as String?,
   validatedAt: json['validated_at'] == null

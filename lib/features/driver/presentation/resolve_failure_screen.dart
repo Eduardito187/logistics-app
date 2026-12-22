@@ -102,11 +102,13 @@ class _ResolveFailureScreenState extends ConsumerState<ResolveFailureScreen> {
     final catalog =
         ref.watch(activeFailureReasonsProvider).value ??
         const <FailureReasonOption>[];
+    // `failureReason` ahora es el CÓDIGO (string) del catálogo configurable, no
+    // un enum generado (el backend lo hizo string al volver los motivos
+    // configurables por admin).
     final reasonCode = ref
         .watch(deliveryStateProvider(widget.stop.shipmentId))
         .value
-        ?.failureReason
-        ?.json;
+        ?.failureReason;
     final reason = _reasonFor(catalog, reasonCode);
     final options = _allowedFor(reason);
     // Preselección del backend salvo que el chofer ya haya elegido.

@@ -4,7 +4,6 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-/// Tipo de evidencia; elige el disco (pod = prueba de entrega, damage = daños). Por defecto pod.
 /// Name not received and was auto-generated.
 @JsonEnum()
 enum Enum0 {

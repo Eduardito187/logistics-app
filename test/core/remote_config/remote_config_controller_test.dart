@@ -20,7 +20,7 @@ AppConfigData _data() => AppConfigData(
   ),
   support: const AppConfigSupport(),
   polling: const {'notifications_seconds': 25},
-  field: const AppConfigField(geofenceRadiusM: 75),
+  field: const AppConfigField(geofenceRadiusM: 75, signatureRequired: false),
 );
 
 void main() {

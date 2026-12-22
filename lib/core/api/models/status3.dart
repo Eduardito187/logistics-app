@@ -6,12 +6,10 @@ import 'package:json_annotation/json_annotation.dart';
 
 @JsonEnum()
 enum Status3 {
-  @JsonValue('DRAFT')
-  draft('DRAFT'),
-  @JsonValue('PROPOSED')
-  proposed('PROPOSED'),
-  @JsonValue('PUBLISHED')
-  published('PUBLISHED'),
+  @JsonValue('open')
+  open('open'),
+  @JsonValue('reconciled')
+  reconciled('reconciled'),
 
   /// Default value for all unparsed values, allows backward compatibility when adding new values on the backend.
   $unknown(null);

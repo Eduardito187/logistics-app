@@ -17,6 +17,9 @@ class RescheduleShipmentsResult {
     this.newDate,
     this.windowStart,
     this.windowEnd,
+    this.shiftId,
+    this.preset,
+    this.municipalityId,
     this.count,
     this.skippedCount,
     this.shipments,
@@ -34,6 +37,11 @@ class RescheduleShipmentsResult {
   final String? windowStart;
   @JsonKey(name: 'window_end')
   final String? windowEnd;
+  @JsonKey(name: 'shift_id')
+  final String? shiftId;
+  final String? preset;
+  @JsonKey(name: 'municipality_id')
+  final String? municipalityId;
 
   /// Pedidos alcanzados (preview) o reprogramados (aplicado)
   final int? count;

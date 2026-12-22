@@ -13,6 +13,8 @@ enum DriverRouteStatus {
   inProgress('IN_PROGRESS'),
   @JsonValue('COMPLETED')
   completed('COMPLETED'),
+  @JsonValue('CLOSED_WITH_EXCEPTIONS')
+  closedWithExceptions('CLOSED_WITH_EXCEPTIONS'),
   @JsonValue('SUSPENDED')
   suspended('SUSPENDED'),
 

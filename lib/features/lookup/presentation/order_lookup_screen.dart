@@ -20,7 +20,6 @@ import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../data/order_lookup_data_source.dart';
 import '../domain/order_stage.dart';
-import '../domain/shipment_balance.dart';
 import '../domain/shipment_leg.dart';
 
 /// Consultar un pedido: escanear la etiqueta de un producto o escribir el
@@ -425,7 +424,8 @@ class OrderStatusCard extends ConsumerWidget {
           Text('Productos', style: muted),
           for (final line in order.lines)
             Text('${line.quantity} × ${line.productName}'),
-          if (balance != null && balance.hasData) _BalanceSection(balance),
+          if (balance != null && balance.totalUnits > 0)
+            _BalanceSection(balance),
           if (legs.isNotEmpty) _LegsSection(legs),
           // El pedido se puede VER pero no operar desde este usuario (otra
           // ciudad, otra tienda, otra ruta).
@@ -480,7 +480,8 @@ class _BalanceSection extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-        if (balance.isPartial) ...[
+        // Entrega parcial: algo entregado y algo pendiente.
+        if (balance.deliveredUnits > 0 && balance.pendingUnits > 0) ...[
           const SizedBox(height: 6),
           const StatusPill(
             'Entrega parcial',

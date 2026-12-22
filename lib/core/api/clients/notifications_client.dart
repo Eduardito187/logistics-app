@@ -7,18 +7,22 @@ import 'package:retrofit/retrofit.dart';
 
 import '../models/advance_cascade_envelope.dart';
 import '../models/app_notifications_read_all_request_body.dart';
+import '../models/channel_option.dart';
 import '../models/get_app_notification_rules_response.dart';
 import '../models/get_app_notification_sms_budget_response.dart';
 import '../models/get_app_notification_templates_response.dart';
 import '../models/get_app_notifications_all_response.dart';
 import '../models/get_app_notifications_notification_response.dart';
+import '../models/get_channels_notification_preferences_response.dart';
 import '../models/notification_list_envelope.dart';
 import '../models/post_app_notifications_notification_read_response.dart';
 import '../models/post_app_notifications_read_all_response.dart';
 import '../models/put_app_notification_rules_response.dart';
+import '../models/put_channels_notification_preferences_channel_response.dart';
 import '../models/queue_notification_request.dart';
 import '../models/queued_notification_envelope.dart';
 import '../models/set_message_type_rule_request.dart';
+import '../models/set_notification_channel_preference_request.dart';
 import '../models/upsert_message_template_request.dart';
 
 part 'notifications_client.g.dart';
@@ -117,6 +121,36 @@ abstract class NotificationsClient {
   @GET('/channels/shipments/{shipment}/notifications')
   Future<NotificationListEnvelope> channelsListShipmentNotifications({
     @Path('shipment') required String shipment,
+  });
+
+  /// List notification channels with the customer's opt-in state (I4).
+  ///
+  /// Returns the full channel catalogue with the opt-in state for the customer the channel represents. The customer is taken from the channel context (X-Customer-Id header or customer_id query), never from the body.
+  ///
+  /// [xCustomerId] - Id of the customer the channel represents. May also be sent as the customer_id query.
+  ///
+  /// [customerId] - Alternative to the X-Customer-Id header (same meaning).
+  @GET('/channels/notification-preferences')
+  Future<GetChannelsNotificationPreferencesResponse>
+  getNotificationChannelPreferences({
+    @Header('X-Customer-Id') String? xCustomerId,
+    @Query('customer_id') String? customerId,
+  });
+
+  /// Opt the customer in or out of a notification channel (I4).
+  ///
+  /// [channel] - Notification channel (case-insensitive).
+  ///
+  /// [xCustomerId] - Id of the customer the channel represents. May also be sent as the customer_id query.
+  ///
+  /// [customerId] - Alternative to the X-Customer-Id header (same meaning).
+  @PUT('/channels/notification-preferences/{channel}')
+  Future<PutChannelsNotificationPreferencesChannelResponse>
+  setNotificationChannelPreference({
+    @Path('channel') required ChannelOption channel,
+    @Body() required SetNotificationChannelPreferenceRequest body,
+    @Header('X-Customer-Id') String? xCustomerId,
+    @Query('customer_id') String? customerId,
   });
 
   /// Queue a notification for a shipment.

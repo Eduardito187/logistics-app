@@ -5,6 +5,7 @@
 import 'package:json_annotation/json_annotation.dart';
 
 import 'delivery_mode.dart';
+import 'planned_stop_service_level.dart';
 import 'stop_time_window.dart';
 
 part 'planned_stop.g.dart';
@@ -26,11 +27,19 @@ class PlannedStop {
     this.etaAt,
     this.etaMinutes,
     this.lane,
+    this.serviceLevel = PlannedStopServiceLevel.standard,
+    this.priority = 0,
   });
 
   factory PlannedStop.fromJson(Map<String, Object?> json) =>
       _$PlannedStopFromJson(json);
 
+  /// Delivery service level driving in-day priority.
+  @JsonKey(name: 'service_level')
+  final PlannedStopServiceLevel serviceLevel;
+
+  /// Numeric priority derived from service_level (standard=0, express=1, same_day=2).
+  final int priority;
   @JsonKey(name: 'order_reference')
   final String? orderReference;
   @JsonKey(name: 'customer_name')

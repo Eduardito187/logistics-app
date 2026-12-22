@@ -4,7 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-/// Estado visible del pedido de cara al cliente (ciclo de vida del seguimiento). Flujo: PENDING → PROCESSING → IN_PROGRESS → LOADED → ON_THE_WAY → DELIVERED; con CANCELLED, RESCHEDULED (reprogramada), FAILED (intento fallido) y RETURNED (devuelta).
+/// Estado visible del pedido de cara al cliente (ciclo de vida del seguimiento). Flujo: PENDING → PROCESSING → IN_PROGRESS → LOADED → ON_THE_WAY → DELIVERED; con CANCELLED, RESCHEDULED (reprogramada), FAILED (intento fallido), RETURNED (devuelta) y HANDED_TO_CARRIER (entregado a la transportadora) y AT_DESTINATION_COORDINATING (en destino, en coordinacion) en el flujo tercerizado.
 @JsonEnum()
 enum VisibleStatus {
   @JsonValue('PENDING')
@@ -17,6 +17,10 @@ enum VisibleStatus {
   loaded('LOADED'),
   @JsonValue('ON_THE_WAY')
   onTheWay('ON_THE_WAY'),
+  @JsonValue('HANDED_TO_CARRIER')
+  handedToCarrier('HANDED_TO_CARRIER'),
+  @JsonValue('AT_DESTINATION_COORDINATING')
+  atDestinationCoordinating('AT_DESTINATION_COORDINATING'),
   @JsonValue('DELIVERED')
   delivered('DELIVERED'),
   @JsonValue('FAILED')

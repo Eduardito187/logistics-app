@@ -50,6 +50,13 @@ DriverRouteStop _$DriverRouteStopFromJson(Map<String, dynamic> json) =>
           : Destination.fromJson(json['destination'] as Map<String, dynamic>),
       podConfirmation: json['pod_confirmation'] as String?,
       podPhotoUrl: json['pod_photo_url'] as String?,
+      stopType: json['stop_type'] == null
+          ? null
+          : DriverRouteStopStopType.fromJson(json['stop_type'] as String),
+      pickupNodeId: json['pickup_node_id'] as String?,
+      consolidationNodeId: json['consolidation_node_id'] as String?,
+      codAmountCents: (json['cod_amount_cents'] as num?)?.toInt(),
+      codCurrency: json['cod_currency'] as String?,
     );
 
 Map<String, dynamic> _$DriverRouteStopToJson(DriverRouteStop instance) =>
@@ -78,4 +85,9 @@ Map<String, dynamic> _$DriverRouteStopToJson(DriverRouteStop instance) =>
       'destination': instance.destination,
       'pod_confirmation': instance.podConfirmation,
       'pod_photo_url': instance.podPhotoUrl,
+      'stop_type': instance.stopType,
+      'pickup_node_id': instance.pickupNodeId,
+      'consolidation_node_id': instance.consolidationNodeId,
+      'cod_amount_cents': instance.codAmountCents,
+      'cod_currency': instance.codCurrency,
     };

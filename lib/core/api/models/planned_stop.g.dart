@@ -27,10 +27,16 @@ PlannedStop _$PlannedStopFromJson(Map<String, dynamic> json) => PlannedStop(
       : DateTime.parse(json['eta_at'] as String),
   etaMinutes: (json['eta_minutes'] as num?)?.toInt(),
   lane: json['lane'] as String?,
+  serviceLevel: json['service_level'] == null
+      ? PlannedStopServiceLevel.standard
+      : PlannedStopServiceLevel.fromJson(json['service_level'] as String),
+  priority: (json['priority'] as num?)?.toInt() ?? 0,
 );
 
 Map<String, dynamic> _$PlannedStopToJson(PlannedStop instance) =>
     <String, dynamic>{
+      'service_level': instance.serviceLevel,
+      'priority': instance.priority,
       'order_reference': instance.orderReference,
       'customer_name': instance.customerName,
       'short_address': instance.shortAddress,

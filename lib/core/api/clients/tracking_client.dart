@@ -7,6 +7,7 @@ import 'package:retrofit/retrofit.dart';
 
 import '../models/get_app_tracking_shipments_shipment_id_response.dart';
 import '../models/get_app_tracking_shipments_shipment_id_units_response.dart';
+import '../models/get_channels_tracking_by_order_reference_response.dart';
 import '../models/get_channels_tracking_token_response.dart';
 import '../models/get_channels_tracking_token_units_response.dart';
 import '../models/post_app_tracking_shipments_shipment_id_position_response.dart';
@@ -49,6 +50,19 @@ abstract class TrackingClient {
   ingestTruckPositionFromApp({
     @Path('shipmentId') required String shipmentId,
     @Body() required TruckPositionInput body,
+  });
+
+  /// Public tracking by order reference (no PII).
+  ///
+  /// Puerta channels. Igual que /channels/tracking/{token} pero resolviendo por la referencia que el cliente ya conoce: el id externo del pedido, el UUID del pedido o el UUID del envío. Devuelve el estado visible, remaining_stops, route_position, el mensaje en español, la ETA y la última posición del camión. Sin datos personales ni claves internas. Sale del mismo caché de lectura.
+  ///
+  /// [reference] - Id externo del pedido, UUID del pedido o UUID del envío.
+  ///
+  /// [ifNoneMatch] - ETag devuelto por una respuesta anterior. Si la vista no cambió, responde 304 sin cuerpo.
+  @GET('/channels/tracking/by-order/{reference}')
+  Future<GetChannelsTrackingByOrderReferenceResponse> getPublicTrackingByOrder({
+    @Path('reference') required String reference,
+    @Header('If-None-Match') String? ifNoneMatch,
   });
 
   /// Public tracking page by opaque token (no PII).

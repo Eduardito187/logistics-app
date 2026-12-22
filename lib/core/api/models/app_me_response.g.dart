@@ -15,6 +15,9 @@ AppMeResponse _$AppMeResponseFromJson(Map<String, dynamic> json) =>
       abilities: (json['abilities'] as List<dynamic>)
           .map((e) => e as String)
           .toList(),
+      capabilities: (json['capabilities'] as List<dynamic>?)
+          ?.map((e) => AppMeResponseCapabilities.fromJson(e as String))
+          .toList(),
     );
 
 Map<String, dynamic> _$AppMeResponseToJson(AppMeResponse instance) =>
@@ -22,4 +25,5 @@ Map<String, dynamic> _$AppMeResponseToJson(AppMeResponse instance) =>
       'user': instance.user,
       'device': instance.device,
       'abilities': instance.abilities,
+      'capabilities': instance.capabilities,
     };

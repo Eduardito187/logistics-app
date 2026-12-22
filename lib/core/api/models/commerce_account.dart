@@ -4,6 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'business_terms.dart';
 import 'commerce_account_type.dart';
 import 'commerce_address.dart';
 
@@ -18,12 +19,19 @@ class CommerceAccount {
     required this.displayName,
     required this.status,
     required this.addresses,
+    this.isBusiness,
+    this.businessTerms,
     this.taxId,
   });
 
   factory CommerceAccount.fromJson(Map<String, Object?> json) =>
       _$CommerceAccountFromJson(json);
 
+  /// True when the account is a B2B/company account (OLA 4.1).
+  @JsonKey(name: 'is_business')
+  final bool? isBusiness;
+  @JsonKey(name: 'business_terms')
+  final BusinessTerms? businessTerms;
   final String id;
   final CommerceAccountType type;
   @JsonKey(name: 'user_id')

@@ -53,10 +53,14 @@ class _OrdersClient implements OrdersClient {
   @override
   Future<GetChannelsOrdersOrderResponse> getOrder({
     required String order,
+    String? xCustomerId,
+    String? customerId,
   }) async {
     final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
-    final _headers = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{r'customer_id': customerId};
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{r'X-Customer-Id': xCustomerId};
+    _headers.removeWhere((k, v) => v == null);
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<GetChannelsOrdersOrderResponse>(
       Options(method: 'GET', headers: _headers, extra: _extra)

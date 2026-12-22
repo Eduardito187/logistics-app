@@ -4,6 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'plan_execution_status.dart';
 import 'plan_origin_node.dart';
 import 'plan_status.dart';
 import 'planned_stop.dart';
@@ -24,6 +25,7 @@ class Plan {
     this.durationMinutes,
     this.plate,
     this.driverName,
+    this.executionStatus,
     this.routeGeometry,
   });
 
@@ -50,6 +52,10 @@ class Plan {
   @JsonKey(name: 'vehicle_id')
   final String vehicleId;
   final PlanStatus status;
+
+  /// Execution state of the plan's route of the day (stable UI enum): NOT_STARTED (route assembled but not started), IN_PROGRESS (en route, or suspended) or COMPLETED (closed). Null when the route has not been assembled yet. The execution state lives in the driver route, not in the plan itself.
+  @JsonKey(name: 'execution_status')
+  final PlanExecutionStatus? executionStatus;
   final List<PlannedStop> stops;
 
   /// Street-level route geometry computed server-side and persisted with the plan, so the map draws it without depending on the browser. Null until the routing run computes it.

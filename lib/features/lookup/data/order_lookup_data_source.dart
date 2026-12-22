@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/export.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/dio_client.dart';
-import '../domain/shipment_balance.dart';
 import '../domain/shipment_leg.dart';
 
 /// Consulta ABIERTA de pedidos (`GET /app/orders/lookup`): cualquier rol puede
@@ -31,21 +30,17 @@ class OrderLookupDataSource {
     }
   }
 
-  /// Balance de un envío (entregado vs pendiente, total y por producto). Dio
-  /// directo: aún no está en el cliente generado. Degrada a `null` si el backend
-  /// no lo expone todavía (404/405) o no hay red → la sección no se muestra.
+  /// Balance de un envío (entregado vs pendiente, total y por producto) por el
+  /// cliente generado (`GET /app/shipments/{id}/balance`). Degrada a `null` si el
+  /// backend no lo expone todavía (404/405) o no hay red → la sección no se
+  /// muestra.
   Future<ShipmentBalance?> getBalance(String shipmentId) async {
     try {
       final res = await _ref
-          .read(dioProvider)
-          .get<Map<String, Object?>>(
-            '/app/shipments/${Uri.encodeComponent(shipmentId)}/balance',
-          );
-      final data = res.data?['data'];
-      if (data is Map) {
-        return ShipmentBalance.fromJson(data.cast<String, Object?>());
-      }
-      return null;
+          .read(logisticsApiProvider)
+          .shipments
+          .getShipmentBalance(shipment: shipmentId);
+      return res.data;
     } on DioException {
       return null;
     }

@@ -8,14 +8,21 @@ part 'meta10.g.dart';
 
 @JsonSerializable()
 class Meta10 {
-  const Meta10({this.count, this.accepted, this.duplicate, this.rejected});
+  const Meta10({
+    required this.total,
+    required this.page,
+    required this.perPage,
+    required this.lastPage,
+  });
 
   factory Meta10.fromJson(Map<String, Object?> json) => _$Meta10FromJson(json);
 
-  final int? count;
-  final int? accepted;
-  final int? duplicate;
-  final int? rejected;
+  final int total;
+  final int page;
+  @JsonKey(name: 'per_page')
+  final int perPage;
+  @JsonKey(name: 'last_page')
+  final int lastPage;
 
   Map<String, Object?> toJson() => _$Meta10ToJson(this);
 }

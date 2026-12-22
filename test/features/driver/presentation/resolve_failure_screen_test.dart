@@ -17,7 +17,7 @@ List<Object> _overrides({
   required FakeOfflineQueue queue,
   String shipmentId = 'ship-1',
   List<FailureReasonOption> catalog = kDefaultFailureReasons,
-  FailureReason? failureReason,
+  String? failureReason,
 }) => [
   offlineQueueProvider.overrideWithValue(queue),
   activeFailureReasonsProvider.overrideWith((ref) async => catalog),
@@ -112,7 +112,7 @@ void main() {
           queue: queue,
           shipmentId: 'ship-d',
           catalog: catalog,
-          failureReason: FailureReason.damaged,
+          failureReason: 'DAMAGED',
         ),
         tall: true,
       );
