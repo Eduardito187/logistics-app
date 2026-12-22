@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logistics_app/core/api/models/items3.dart';
@@ -12,23 +10,20 @@ import 'package:logistics_app/core/offline/photo_upload_queue.dart';
 import 'package:logistics_app/core/scanning/scanner_screen.dart';
 import 'package:logistics_app/features/driver/presentation/controllers/driver_controllers.dart';
 import 'package:logistics_app/features/driver/presentation/pod_screen.dart';
-import 'package:logistics_app/features/driver/presentation/signature_pad_screen.dart';
 
 import '../../../support/fake_code_scanner.dart';
 import '../../../support/fake_photo_picker.dart';
 import '../support/driver_test_support.dart';
-import '../support/signature_test_support.dart';
 import '../../../support/button_finders.dart';
 
-// Prueba de entrega (POD): producto + confirmación + foto + GPS, offline-first.
+// Prueba de entrega (POD): producto + foto + GPS, offline-first.
 //
 // El escaneo del producto se inyecta con codeScannerProvider y la etiqueta se
 // verifica offline con el vector Ed25519 compartido. La foto de la entrega es
 // OBLIGATORIA: se inyecta con photoPickerProvider y se toma antes de registrar
-// (los flujos con foto en detalle están en photo_flows_test.dart). La
-// confirmación es SOLO la firma del cliente en pantalla (pad con el dedo): no
-// hay "QR del cliente" (el cliente no tiene un código). La firma se exporta a
-// PNG, se encola como evidencia y el POD lleva el marcador FIRMA_DIGITAL.
+// (los flujos con foto en detalle están en photo_flows_test.dart). Ya no hay
+// firma del cliente (decisión del dueño): la foto es la prueba y el POD lleva
+// el marcador de confirmación ENTREGA_CONFIRMADA.
 
 /// Cola de fotos falsa: no toca disco ni red; registra lo encolado.
 class _NoopPhotoUploadQueue implements PhotoUploadQueue {
@@ -58,7 +53,6 @@ List<Object> _overrides(
   FakeCodeScanner fake, {
   FakeOfflineQueue? queue,
   GpsFix? fix,
-  FakeSignatureFileStore? signatures,
   // Productos esperados del envío: con `null` se simula "sin señal" (no se
   // sabe el total → no se exige, alcanza ≥1 producto). Con un set, se exige
   // escanearlos todos y se valida la pertenencia.
@@ -76,7 +70,6 @@ List<Object> _overrides(
     return units;
   }),
   if (queue != null) offlineQueueProvider.overrideWithValue(queue),
-  ...signatureOverrides(signatures ?? FakeSignatureFileStore()),
 ];
 
 /// QR de etiqueta ABIERTA (k:0, sin firma) con un [id] y [order] cualquiera: se
@@ -92,7 +85,7 @@ FilledButton _registerButton(WidgetTester tester) =>
     );
 
 void main() {
-  testWidgets('render de las tres secciones y el botón avisa qué falta', (
+  testWidgets('render de las dos secciones y el botón avisa qué falta', (
     tester,
   ) async {
     await pumpScoped(
@@ -104,8 +97,9 @@ void main() {
 
     expect(find.text('Comprobante de entrega'), findsOneWidget);
     expect(find.text('1. Productos entregados'), findsOneWidget);
-    expect(find.text('2. Confirmación del cliente'), findsOneWidget);
-    expect(find.text('3. Foto de entrega (obligatoria)'), findsOneWidget);
+    expect(find.text('2. Foto de entrega (obligatoria)'), findsOneWidget);
+    // Ya no hay sección de firma/confirmación del cliente.
+    expect(find.text('Firma del cliente'), findsNothing);
     expect(find.text('Escaneá cada producto a entregar.'), findsOneWidget);
     // El botón YA NO queda gris y mudo: es tocable y muestra qué falta.
     expect(_registerButton(tester).onPressed, isNotNull);
@@ -127,9 +121,7 @@ void main() {
     expect(location.prefetchCount, 1);
   });
 
-  testWidgets('confirmación solo por firma: NO existe "QR del cliente"', (
-    tester,
-  ) async {
+  testWidgets('no hay firma ni "QR del cliente" en el POD', (tester) async {
     await pumpScoped(
       tester,
       child: PodScreen(stop: buildStop()),
@@ -137,36 +129,14 @@ void main() {
       tall: true,
     );
 
-    expect(find.text('Firma en papel (sin QR)'), findsNothing);
-    expect(find.text('Firma del cliente'), findsOneWidget);
-    // El cliente no tiene un código que escanear: el botón de QR no existe.
+    // La firma se quitó (decisión del dueño); tampoco hay "QR del cliente".
+    expect(find.text('Firma del cliente'), findsNothing);
+    expect(find.text('Pedile al cliente que firme.'), findsNothing);
     expect(find.text('Escanear QR del cliente'), findsNothing);
-    expect(find.text('Pedile al cliente que firme.'), findsOneWidget);
-  });
-
-  testWidgets('la firma del cliente fija FIRMA_DIGITAL y muestra la firma', (
-    tester,
-  ) async {
-    await pumpScoped(
-      tester,
-      child: PodScreen(stop: buildStop()),
-      overrides: _overrides(FakeCodeScanner([])),
-      tall: true,
-    );
-
-    await signOnPad(tester);
-
-    expect(find.byType(SignaturePadScreen), findsNothing);
-    expect(find.text('Firmado por el cliente.'), findsOneWidget);
-    expect(find.byKey(const ValueKey('signature-preview')), findsOneWidget);
-    expect(find.text('Volver a firmar'), findsOneWidget);
-    // Falta el producto: el botón sigue tocable y lo avisa.
-    expect(_registerButton(tester).onPressed, isNotNull);
-    expect(find.textContaining('Falta:'), findsWidgets);
   });
 
   testWidgets(
-    'camino feliz: escanea producto, firma el cliente, registra el POD y vuelve',
+    'camino feliz: escanea producto, saca la foto, registra el POD y vuelve',
     (tester) async {
       final fake = FakeCodeScanner([validLabelQr()]);
       final queue = FakeOfflineQueue(SubmitOutcome.sent);
@@ -185,10 +155,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(vectorUnitId), findsOneWidget);
       expect(find.text('Escanear siguiente'), findsOneWidget);
-
-      // Confirmación: el cliente firma (no hay QR del cliente).
-      await signOnPad(tester);
-      expect(find.text('Firmado por el cliente.'), findsOneWidget);
       expect(fake.requestedTitles, ['Escanear producto']);
       expect(find.byType(ScannerScreen), findsNothing);
 
@@ -203,7 +169,7 @@ void main() {
       final payload = queue.submissions.single;
       expect(payload['shipment_id'], 'ship-9');
       expect(payload['unit_id'], vectorUnitId);
-      expect(payload['confirmation'], 'FIRMA_DIGITAL');
+      expect(payload['confirmation'], 'ENTREGA_CONFIRMADA');
       expect(payload['lat'], -17.78);
       expect(payload['lng'], -63.18);
       // Foto obligatoria, se sube aparte por su cola y el backend la liga al
@@ -244,7 +210,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Escaneados 1 de 2'), findsOneWidget);
       expect(find.text('UNIT-A'), findsOneWidget);
-      await signOnPad(tester);
       await _takePhoto(tester);
       expect(
         find.textContaining('Falta:'),
@@ -370,7 +335,6 @@ void main() {
       expect(find.text('Escaneados: 2'), findsOneWidget);
       expect(find.text('U-2'), findsOneWidget);
 
-      await signOnPad(tester);
       await _takePhoto(tester);
       await tester.tap(find.text('Registrar entrega'));
       await tester.pumpAndSettle();
@@ -500,7 +464,6 @@ void main() {
 
     await tester.tap(find.text('Escanear producto'));
     await tester.pumpAndSettle();
-    await signOnPad(tester);
     await _takePhoto(tester);
 
     // Los pasos opcionales (documento + cobro) arrancan plegados: se despliegan.
@@ -541,7 +504,6 @@ void main() {
 
     await tester.tap(find.text('Escanear producto'));
     await tester.pumpAndSettle();
-    await signOnPad(tester);
     await _takePhoto(tester);
     await tester.tap(find.text('Registrar entrega'));
     await tester.pumpAndSettle();
@@ -560,13 +522,12 @@ void main() {
 
     await tester.tap(find.text('Escanear producto'));
     await tester.pumpAndSettle();
-    await signOnPad(tester);
     await _takePhoto(tester);
     await tester.tap(find.text('Registrar entrega'));
     await tester.pumpAndSettle();
 
     final payload = queue.submissions.single;
-    expect(payload['confirmation'], 'FIRMA_DIGITAL');
+    expect(payload['confirmation'], 'ENTREGA_CONFIRMADA');
     // Sin fix GPS se registra igual (offline-first) con 0,0.
     expect(payload['lat'], 0);
     expect(payload['lng'], 0);
@@ -587,7 +548,6 @@ void main() {
 
     await tester.tap(find.text('Escanear producto'));
     await tester.pumpAndSettle();
-    await signOnPad(tester);
     await _takePhoto(tester);
     await tester.tap(find.text('Registrar entrega'));
     await tester.pumpAndSettle();
@@ -615,7 +575,6 @@ void main() {
 
     await tester.tap(find.text('Escanear producto'));
     await tester.pumpAndSettle();
-    await signOnPad(tester);
 
     expect(find.text('Escaneá cada producto a entregar.'), findsOneWidget);
     expect(find.textContaining('No pude leer el código'), findsNothing);
@@ -643,111 +602,4 @@ void main() {
     expect(queue.submissions, isEmpty);
   });
 
-  group('firma del cliente', () {
-    testWidgets('volver del pad sin "Listo" no fija confirmación', (
-      tester,
-    ) async {
-      await pumpScoped(
-        tester,
-        child: PodScreen(stop: buildStop()),
-        overrides: _overrides(FakeCodeScanner([])),
-        tall: true,
-      );
-
-      await tester.tap(find.text('Firma del cliente'));
-      await tester.pumpAndSettle();
-      expect(find.byType(SignaturePadScreen), findsOneWidget);
-      await drawOnPad(tester);
-      // Pantalla de diálogo completo: se cierra con la "X".
-      await tester.tap(find.byType(CloseButton));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(SignaturePadScreen), findsNothing);
-      expect(find.text('Pedile al cliente que firme.'), findsOneWidget);
-    });
-
-    testWidgets('pad: "Listo" y "Borrar" solo se habilitan con trazo', (
-      tester,
-    ) async {
-      await pumpScoped(
-        tester,
-        child: const SignaturePadScreen(),
-        overrides: signatureOverrides(FakeSignatureFileStore()),
-      );
-
-      ButtonStyleButton button(String text) => tester.widget<ButtonStyleButton>(
-        find.ancestor(
-          of: find.text(text),
-          matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
-        ),
-      );
-
-      expect(find.text('Firma del cliente'), findsOneWidget);
-      expect(button('Listo').onPressed, isNull);
-      expect(button('Borrar').onPressed, isNull);
-
-      await drawOnPad(tester);
-      expect(button('Listo').onPressed, isNotNull);
-      expect(button('Borrar').onPressed, isNotNull);
-
-      await tester.tap(find.text('Borrar'));
-      await tester.pump();
-      expect(button('Listo').onPressed, isNull);
-    });
-
-    testWidgets('pad: los botones son grandes (uso con guantes)', (
-      tester,
-    ) async {
-      await pumpScoped(
-        tester,
-        child: const SignaturePadScreen(),
-        overrides: signatureOverrides(FakeSignatureFileStore()),
-      );
-
-      for (final label in ['Borrar', 'Listo']) {
-        final size = tester.getSize(
-          find
-              .ancestor(
-                of: find.text(label),
-                matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
-              )
-              .first,
-        );
-        expect(size.height, greaterThanOrEqualTo(56));
-      }
-    });
-
-    testWidgets('pad: exporta un PNG real del trazo', (tester) async {
-      Uint8List? result;
-      await pumpScoped(
-        tester,
-        child: Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: ElevatedButton(
-                onPressed: () async =>
-                    result = await captureCustomerSignature(context),
-                child: const Text('Abrir'),
-              ),
-            ),
-          ),
-        ),
-      );
-
-      await tester.tap(find.text('Abrir'));
-      await tester.pumpAndSettle();
-      await drawOnPad(tester);
-      // La rasterización real necesita el event loop de verdad.
-      await tester.runAsync(() async {
-        await tester.tap(find.text('Listo'));
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-      });
-      await tester.pumpAndSettle();
-
-      expect(result, isNotNull);
-      // Firma PNG: 89 50 4E 47.
-      expect(result!.sublist(0, 4), [0x89, 0x50, 0x4E, 0x47]);
-      expect(find.byType(SignaturePadScreen), findsNothing);
-    });
-  });
 }

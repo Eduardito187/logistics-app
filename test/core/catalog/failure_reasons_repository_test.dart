@@ -115,4 +115,39 @@ void main() {
     expect(option.requiresNote, isTrue);
     expect(option.noteFieldLabel, '¿Qué pasó?');
   });
+
+  test('lee allowed_resolutions/default_resolution del backend', () async {
+    final repo = _repo(
+      _dioRespond({
+        'data': [
+          {
+            'code': 'DAMAGED',
+            'label': 'Producto dañado',
+            'active': true,
+            'sort_order': 0,
+            'allowed_resolutions': ['RETRY_TODAY', 'RETURN_TO_WAREHOUSE'],
+            'default_resolution': 'RETURN_TO_WAREHOUSE',
+          },
+        ],
+      }),
+    );
+
+    final option = (await repo.listActive()).single;
+
+    expect(option.allowedResolutions, ['RETRY_TODAY', 'RETURN_TO_WAREHOUSE']);
+    expect(option.defaultResolution, 'RETURN_TO_WAREHOUSE');
+  });
+
+  test('sin resoluciones en el backend: lista vacía = todas, sin default', () {
+    const option = FailureReasonOption(code: 'A', label: 'Alfa');
+    expect(option.allowedResolutions, isEmpty);
+    expect(option.defaultResolution, isNull);
+
+    final parsed = FailureReasonOption.fromJson(const {
+      'code': 'B',
+      'label': 'Beta',
+    });
+    expect(parsed.allowedResolutions, isEmpty);
+    expect(parsed.defaultResolution, isNull);
+  });
 }

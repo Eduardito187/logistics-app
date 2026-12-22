@@ -5,6 +5,7 @@ import '../../../core/auth/user_role.dart';
 import '../../../core/icons/icons.dart';
 import '../../../core/navigation/role_task.dart';
 import 'counter_pickup_screen.dart';
+import 'customer_vehicle_pickup_screen.dart';
 import 'node_reception_screen.dart';
 import 'pickup_pod_screen.dart';
 import 'reception_detail_screen.dart';
@@ -47,5 +48,10 @@ final List<RouteBase> storeRoutes = [
     path: '/store/pickup/pod',
     builder: (context, state) =>
         PickupPodScreen(shipment: state.extra! as Shipment),
+  ),
+  GoRoute(
+    path: '/store/pickup/vehicle',
+    builder: (context, state) =>
+        CustomerVehiclePickupScreen(shipment: state.extra! as Shipment),
   ),
 ];

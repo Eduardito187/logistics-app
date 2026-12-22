@@ -29,6 +29,10 @@ const Map<String, OfflineActionHandler> offlineHandlers = {
   'unskipStop': _unskipStop,
   'resolveDeliveryFailure': _resolveDeliveryFailure,
   'carrierHandoff': _carrierHandoff,
+  'customerPickupOwnVehicle': _customerPickupOwnVehicle,
+  // --- Técnico: órdenes de servicio (OLA 5.1) ---
+  'markServiceOnSite': _markServiceOnSite,
+  'resolveServiceOrder': _resolveServiceOrder,
   'reportVehicleIncident': _reportVehicleIncident,
   'ingestTruckPosition': _ingestTruckPosition,
   'recordVehiclePings': _recordVehiclePings,
@@ -140,6 +144,28 @@ Future<void> _recordProofOfDelivery(
   );
 }
 
+/// Registrar que el cliente retiró el envío en su PROPIO vehículo
+/// (`transport_mode: customer_pickup_own_vehicle`). Cuerpo `{proof_kind,
+/// proof_reference, captured_by, occurred_at?}`. Dio directo (no está en el
+/// cliente generado). El envío va en el path (`@shipmentId`). 409 si el envío no
+/// está en ese modo o ya cerró → la cola lo trata como fallo no reintentale.
+Future<void> _customerPickupOwnVehicle(
+  LogisticsApi api,
+  Dio dio,
+  String key,
+  Map<String, Object?> p,
+) {
+  final shipmentId = p['@shipmentId']! as String;
+  return dio.post<Object?>(
+    '/app/shipments/$shipmentId/customer-pickup',
+    data: {
+      for (final entry in p.entries)
+        if (!entry.key.startsWith('@')) entry.key: entry.value,
+    },
+    options: Options(headers: {'Idempotency-Key': key}),
+  );
+}
+
 /// Reporte de llegada a la parada (geocerca automática o manual "Llegué"). El
 /// envío va en el path (`@shipmentId`); el resto del payload es el body de
 /// [StopArrivedRequest] (`source`, `occurred_at`, GPS opcional). Primera
@@ -213,6 +239,46 @@ Future<void> _resolveDeliveryFailure(
   final shipmentId = p['@shipmentId']! as String;
   return dio.post<Object?>(
     '/app/deliveries/$shipmentId/resolve-failure',
+    data: {
+      for (final entry in p.entries)
+        if (!entry.key.startsWith('@')) entry.key: entry.value,
+    },
+    options: Options(headers: {'Idempotency-Key': key}),
+  );
+}
+
+/// Marcar al técnico EN SITIO de una orden de servicio (OLA 5.1). Sin cuerpo.
+/// Dio directo (no está en el cliente generado). La orden va en el path
+/// (`@serviceOrderId`).
+Future<void> _markServiceOnSite(
+  LogisticsApi api,
+  Dio dio,
+  String key,
+  Map<String, Object?> p,
+) {
+  final serviceOrderId = p['@serviceOrderId']! as String;
+  return dio.post<Object?>(
+    '/app/service/orders/$serviceOrderId/on-site',
+    data: {
+      for (final entry in p.entries)
+        if (!entry.key.startsWith('@')) entry.key: entry.value,
+    },
+    options: Options(headers: {'Idempotency-Key': key}),
+  );
+}
+
+/// Resolver una orden de servicio con evidencia: cuerpo `{photo_urls, checklist}`
+/// (las fotos ya subidas, sus URLs; el checklist completo). Dio directo (no
+/// está en el cliente generado). La orden va en el path (`@serviceOrderId`).
+Future<void> _resolveServiceOrder(
+  LogisticsApi api,
+  Dio dio,
+  String key,
+  Map<String, Object?> p,
+) {
+  final serviceOrderId = p['@serviceOrderId']! as String;
+  return dio.post<Object?>(
+    '/app/service/orders/$serviceOrderId/resolve',
     data: {
       for (final entry in p.entries)
         if (!entry.key.startsWith('@')) entry.key: entry.value,

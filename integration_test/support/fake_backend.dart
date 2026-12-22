@@ -586,6 +586,19 @@ class FakeDriverRouteRepository implements DriverRouteRepository {
     required String vehicleId,
     required DateTime date,
   }) async {}
+
+  /// Último orden de envíos recibido en un reordenamiento (para asserts e2e).
+  List<String>? lastReorder;
+
+  @override
+  Future<DriverRoute> reorderRouteStops({
+    required String vehicleId,
+    required List<String> shipmentIds,
+    required DateTime occurredAt,
+  }) async {
+    lastReorder = shipmentIds;
+    return backend.driverRoute();
+  }
 }
 
 class FakeStoreRepository implements StoreRepository {

@@ -41,6 +41,17 @@ class DriverRouteRepositoryImpl implements DriverRouteRepository {
       stops: const <Stops>[],
     ),
   );
+
+  @override
+  Future<DriverRoute> reorderRouteStops({
+    required String vehicleId,
+    required List<String> shipmentIds,
+    required DateTime occurredAt,
+  }) => _remote.reorderRouteStops(
+    vehicleId: vehicleId,
+    shipmentIds: shipmentIds,
+    occurredAt: occurredAt,
+  );
 }
 
 final driverRouteRepositoryProvider = Provider<DriverRouteRepository>(

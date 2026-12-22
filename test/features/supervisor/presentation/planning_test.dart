@@ -33,6 +33,9 @@ class _Lookup implements OrderLookupDataSource {
 
   @override
   Future<List<OrderLookupItem>> search(String query) async => items;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 OrderLookupItem _order(String id, String code) => OrderLookupItem.fromJson({

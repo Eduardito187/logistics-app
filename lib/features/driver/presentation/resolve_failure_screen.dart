@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/export.dart';
+import '../../../core/catalog/failure_reason_option.dart';
+import '../../../core/catalog/failure_reasons_repository.dart';
 import '../../../core/icons/icons.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/layout/responsive_body.dart';
@@ -10,6 +12,7 @@ import '../../../core/offline/submit_feedback.dart';
 import '../../../core/widgets/app_snack.dart';
 import '../../../core/widgets/primary_action_footer.dart';
 import '../../../core/widgets/section_card.dart';
+import 'controllers/driver_controllers.dart';
 import 'driver_common.dart';
 
 /// Resolución de una NO-ENTREGA (tras una entrega fallida): qué hacer con el
@@ -50,13 +53,70 @@ class _ResolveFailureScreenState extends ConsumerState<ResolveFailureScreen> {
   DateTime? _targetDate;
   bool _busy = false;
 
+  /// Motivo de la no-entrega de esta parada (según el estado de la entrega),
+  /// cruzado con el catálogo de motivos. Sirve para saber qué resoluciones
+  /// permite el backend y cuál viene preseleccionada.
+  FailureReasonOption? _reasonFor(
+    List<FailureReasonOption> catalog,
+    String? reasonCode,
+  ) {
+    if (reasonCode == null || reasonCode.isEmpty) return null;
+    for (final option in catalog) {
+      if (option.code == reasonCode) return option;
+    }
+    return null;
+  }
+
+  /// Resoluciones que se le ofrecen al chofer para [reason]. Lista vacía de
+  /// `allowed_resolutions` (o motivo desconocido) = todas. Si el backend manda
+  /// solo códigos que la app no conoce, igual se muestran todas (nunca vacío).
+  List<FailureResolution> _allowedFor(FailureReasonOption? reason) {
+    final codes = reason?.allowedResolutions ?? const <String>[];
+    if (codes.isEmpty) return FailureResolution.values;
+    final filtered = [
+      for (final r in FailureResolution.values)
+        if (codes.contains(r.code)) r,
+    ];
+    return filtered.isEmpty ? FailureResolution.values : filtered;
+  }
+
+  /// Resolución preseleccionada por el backend para [reason], si está entre las
+  /// permitidas.
+  FailureResolution? _defaultFor(
+    FailureReasonOption? reason,
+    List<FailureResolution> allowed,
+  ) {
+    final code = reason?.defaultResolution;
+    if (code == null) return null;
+    for (final r in allowed) {
+      if (r.code == code) return r;
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final needsDate = _selected == FailureResolution.reschedule;
+    // El motivo viaja en el estado de la entrega; el catálogo trae qué
+    // resoluciones permite y cuál preseleccionar. Si algo no cargó todavía, se
+    // muestran todas las resoluciones (degradación segura, nunca pantalla rota).
+    final catalog =
+        ref.watch(activeFailureReasonsProvider).value ??
+        const <FailureReasonOption>[];
+    final reasonCode = ref
+        .watch(deliveryStateProvider(widget.stop.shipmentId))
+        .value
+        ?.failureReason
+        ?.json;
+    final reason = _reasonFor(catalog, reasonCode);
+    final options = _allowedFor(reason);
+    // Preselección del backend salvo que el chofer ya haya elegido.
+    final selected = _selected ?? _defaultFor(reason, options);
+
+    final needsDate = selected == FailureResolution.reschedule;
     // Qué falta para registrar, en lenguaje simple. El botón NUNCA queda gris y
     // mudo: si falta algo, al tocarlo se avisa qué (lo maneja PrimaryActionFooter).
     final missing = <String>[
-      if (_selected == null) 'elegí qué hacer con el pedido',
+      if (selected == null) 'elegí qué hacer con el pedido',
       if (needsDate && _targetDate == null) 'elegí la nueva fecha',
     ];
     final missingText = missing.isEmpty
@@ -70,7 +130,7 @@ class _ResolveFailureScreenState extends ConsumerState<ResolveFailureScreen> {
         icon: AppIcon.success,
         busy: _busy,
         missingText: missingText,
-        onPressed: _register,
+        onPressed: () => _register(selected),
       ),
       body: ResponsiveBody(
         maxWidth: AppBreakpoints.maxFormWidth,
@@ -82,7 +142,7 @@ class _ResolveFailureScreenState extends ConsumerState<ResolveFailureScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final option in FailureResolution.values)
+                  for (final option in options)
                     RadioListTile<FailureResolution>(
                       contentPadding: EdgeInsets.zero,
                       title: Text(
@@ -91,7 +151,7 @@ class _ResolveFailureScreenState extends ConsumerState<ResolveFailureScreen> {
                       ),
                       subtitle: Text(option.hint),
                       value: option,
-                      groupValue: _selected,
+                      groupValue: selected,
                       onChanged: _busy
                           ? null
                           : (value) => setState(() => _selected = value),
@@ -141,8 +201,7 @@ class _ResolveFailureScreenState extends ConsumerState<ResolveFailureScreen> {
     if (picked != null && mounted) setState(() => _targetDate = picked);
   }
 
-  Future<void> _register() async {
-    final resolution = _selected;
+  Future<void> _register(FailureResolution? resolution) async {
     if (resolution == null) return;
     if (resolution == FailureResolution.reschedule && _targetDate == null) {
       showInfoSnack(

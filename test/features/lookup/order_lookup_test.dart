@@ -8,6 +8,9 @@ import 'package:logistics_app/core/network/api_exception.dart';
 import 'package:logistics_app/core/scanning/scanner_screen.dart';
 import 'package:logistics_app/features/lookup/data/order_lookup_data_source.dart';
 import 'package:logistics_app/features/lookup/domain/order_stage.dart';
+import 'package:logistics_app/features/lookup/domain/shipment_balance.dart';
+import 'package:logistics_app/features/lookup/domain/shipment_balance_line.dart';
+import 'package:logistics_app/features/lookup/domain/shipment_leg.dart';
 import 'package:logistics_app/features/lookup/presentation/lookup_routes.dart';
 import 'package:logistics_app/features/lookup/presentation/order_lookup_screen.dart';
 
@@ -52,10 +55,12 @@ OrderLookupItem _order({
 });
 
 class _FakeLookup implements OrderLookupDataSource {
-  _FakeLookup(this.results, {this.error});
+  _FakeLookup(this.results, {this.error, this.balance, this.legs = const []});
 
   final List<OrderLookupItem> results;
   final Object? error;
+  final ShipmentBalance? balance;
+  final List<ShipmentLeg> legs;
   final List<String> queries = [];
 
   @override
@@ -65,6 +70,12 @@ class _FakeLookup implements OrderLookupDataSource {
     if (e != null) throw e;
     return results;
   }
+
+  @override
+  Future<ShipmentBalance?> getBalance(String shipmentId) async => balance;
+
+  @override
+  Future<List<ShipmentLeg>> getItinerary(String shipmentId) async => legs;
 }
 
 Future<void> _pump(
@@ -154,6 +165,59 @@ void main() {
     expect(find.text('Camión 904U10'), findsOneWidget);
     expect(find.text('Entregado: pendiente'), findsOneWidget);
     expect(find.text('Solo consulta'), findsNothing);
+  });
+
+  testWidgets('muestra el balance parcial y el recorrido por tramos', (
+    tester,
+  ) async {
+    final fake = _FakeLookup(
+      [_order()],
+      balance: const ShipmentBalance(
+        shipmentId: 'ship-1',
+        orderReference: 'SO-900001',
+        status: 'PARTIALLY_DELIVERED',
+        totalUnits: 7,
+        deliveredUnits: 2,
+        pendingUnits: 5,
+        lines: [
+          ShipmentBalanceLine(
+            sku: 'COL-QUEEN',
+            productName: 'Colchón',
+            total: 7,
+            delivered: 2,
+            pending: 5,
+          ),
+        ],
+      ),
+      legs: const [
+        ShipmentLeg(
+          seq: 1,
+          haulageMode: 'own_fleet',
+          status: 'closed',
+          controlPoint: 'delivered',
+          controlPointLabel: 'Salió del depósito',
+          fromNodeName: 'CD Santa Cruz',
+          toNodeName: 'Tienda Centro',
+        ),
+        ShipmentLeg(
+          seq: 2,
+          haulageMode: 'third_party',
+          status: 'in_transit',
+          controlPoint: 'in_transit',
+          controlPointLabel: 'En camino a destino',
+          carrierName: 'Transporte Andino',
+        ),
+      ],
+    );
+    await _pump(tester, fake, initialQuery: 'SO-900001');
+
+    expect(find.text('Entregado 2 de 7'), findsOneWidget);
+    expect(find.text('Entrega parcial'), findsOneWidget);
+    expect(find.text('Falta 5 de 7 · Colchón'), findsOneWidget);
+    expect(find.text('Recorrido'), findsOneWidget);
+    expect(find.text('Salió del depósito'), findsOneWidget);
+    expect(find.text('En camino a destino'), findsOneWidget);
+    expect(find.text('Transportista: Transporte Andino'), findsOneWidget);
   });
 
   testWidgets('un pedido fuera del alcance se ve como "Solo consulta"', (

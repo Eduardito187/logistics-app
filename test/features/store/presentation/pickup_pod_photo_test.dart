@@ -98,7 +98,6 @@ void main() {
     );
 
     await tapScanProducts(tester);
-    await tapSign(tester);
     await tapTakePhoto(tester);
 
     expect(h.camera.requests, hasLength(1));
