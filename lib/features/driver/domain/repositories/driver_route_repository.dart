@@ -26,4 +26,13 @@ abstract interface class DriverRouteRepository {
     required String vehicleId,
     required DateTime date,
   });
+
+  /// Reordena las paradas pendientes+saltadas de la ruta abierta del camión.
+  /// [shipmentIds] = esos envíos en el nuevo orden. Devuelve la ruta
+  /// actualizada por el backend.
+  Future<DriverRoute> reorderRouteStops({
+    required String vehicleId,
+    required List<String> shipmentIds,
+    required DateTime occurredAt,
+  });
 }

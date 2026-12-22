@@ -4,6 +4,7 @@ import 'package:logistics_app/core/api/clients/execution_client.dart';
 import 'package:logistics_app/core/api/clients/telemetry_client.dart';
 import 'package:logistics_app/core/api/clients/tracking_client.dart';
 import 'package:logistics_app/core/api/logistics_api.dart';
+import 'package:logistics_app/core/api/models/app_deliveries_shipment_id_carrier_handoff_request_body.dart';
 import 'package:logistics_app/core/api/models/app_telemetry_pings_request_body.dart';
 import 'package:logistics_app/core/api/models/app_vehicles_vehicle_id_incidents_request_body.dart';
 import 'package:logistics_app/core/api/models/node_reception_request.dart';
@@ -131,6 +132,9 @@ void main() {
         'unskipStop',
         'resolveDeliveryFailure',
         'carrierHandoff',
+        'customerPickupOwnVehicle',
+        'markServiceOnSite',
+        'resolveServiceOrder',
         'reportVehicleIncident',
         'reportDeliveryIssue',
         'updateDevicePushToken',
@@ -291,21 +295,20 @@ void main() {
       },
     );
 
-    test(
-      'carrierHandoff → POST /app/deliveries/{id}/carrier-handoff',
-      () async {
-        await run('carrierHandoff', {
-          '@shipmentId': 'sh-4',
-          'carrier_hub_node_id': 'node-9',
-          'occurred_at': '2026-10-15T12:00:00.000Z',
-        });
-        expect(capturedRequest!.path, '/app/deliveries/sh-4/carrier-handoff');
-        final data = capturedRequest!.data as Map<String, Object?>;
-        expect(data['carrier_hub_node_id'], 'node-9');
-        expect(data.containsKey('@shipmentId'), isFalse);
-        expect(capturedRequest!.headers['Idempotency-Key'], 'KEY-1');
-      },
-    );
+    test('carrierHandoff → execution.recordCarrierHandoff', () async {
+      await run('carrierHandoff', {
+        '@shipmentId': 'sh-4',
+        'carrier_hub_node_id': 'node-9',
+        'occurred_at': '2026-10-15T12:00:00.000Z',
+      });
+      expect(execRec.member, #recordCarrierHandoff);
+      expect(execRec.named[#shipmentId], 'sh-4');
+      final body =
+          execRec.named[#body]
+              as AppDeliveriesShipmentIdCarrierHandoffRequestBody;
+      expect(body.carrierHubNodeId, 'node-9');
+      expect(execRec.named[#idempotencyKey], 'KEY-1');
+    });
 
     test('recordNodeReception → execution.recordNodeReception', () async {
       await run('recordNodeReception', {..._scanBase(), 'node_id': 'n1'});

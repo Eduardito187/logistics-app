@@ -27,6 +27,7 @@ class ReceiveShipmentRequest {
     this.addressReference,
     this.lat,
     this.lng,
+    this.customerId,
   });
 
   factory ReceiveShipmentRequest.fromJson(Map<String, Object?> json) =>
@@ -69,6 +70,10 @@ class ReceiveShipmentRequest {
   final String? addressReference;
   final double? lat;
   final double? lng;
+
+  /// Stable customer identity (B2B/corporate). When set, the planning engine restricts the shipment to dedicated vehicles of this customer.
+  @JsonKey(name: 'customer_id')
+  final String? customerId;
   final List<ReceiveShipmentLine> lines;
 
   Map<String, Object?> toJson() => _$ReceiveShipmentRequestToJson(this);

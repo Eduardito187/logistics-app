@@ -8,10 +8,16 @@ import 'package:json_annotation/json_annotation.dart';
 enum Status9 {
   @JsonValue('draft')
   draft('draft'),
-  @JsonValue('active')
-  active('active'),
-  @JsonValue('expired')
-  expired('expired'),
+  @JsonValue('approved')
+  approved('approved'),
+  @JsonValue('partially_received')
+  partiallyReceived('partially_received'),
+  @JsonValue('received')
+  received('received'),
+  @JsonValue('closed')
+  closed('closed'),
+  @JsonValue('cancelled')
+  cancelled('cancelled'),
 
   /// Default value for all unparsed values, allows backward compatibility when adding new values on the backend.
   $unknown(null);

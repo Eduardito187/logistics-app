@@ -14,10 +14,13 @@ FailedDeliveryRequest _$FailedDeliveryRequestFromJson(
   lat: (json['lat'] as num).toDouble(),
   lng: (json['lng'] as num).toDouble(),
   occurredAt: DateTime.parse(json['occurred_at'] as String),
-  reason: FailureReason.fromJson(json['reason'] as String),
+  reason: json['reason'] as String,
+  hasPhoto: json['has_photo'] as bool? ?? false,
   deviceId: json['device_id'] as String?,
   userId: json['user_id'] as String?,
   idempotencyKey: json['idempotency_key'] as String?,
+  note: json['note'] as String?,
+  photoPath: json['photo_path'] as String?,
 );
 
 Map<String, dynamic> _$FailedDeliveryRequestToJson(
@@ -32,4 +35,7 @@ Map<String, dynamic> _$FailedDeliveryRequestToJson(
   'user_id': instance.userId,
   'idempotency_key': instance.idempotencyKey,
   'reason': instance.reason,
+  'note': instance.note,
+  'photo_path': instance.photoPath,
+  'has_photo': instance.hasPhoto,
 };

@@ -4,7 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'meta12.dart';
+import 'meta13.dart';
 import 'stock_transfer.dart';
 
 part 'stock_transfer_collection.g.dart';
@@ -17,7 +17,7 @@ class StockTransferCollection {
       _$StockTransferCollectionFromJson(json);
 
   final List<StockTransfer> data;
-  final Meta12 meta;
+  final Meta13 meta;
 
   Map<String, Object?> toJson() => _$StockTransferCollectionToJson(this);
 }

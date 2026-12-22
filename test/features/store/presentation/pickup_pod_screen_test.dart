@@ -5,10 +5,10 @@ import '../../../support/button_finders.dart';
 import '../pickup_pod_support.dart';
 import '../store_fixtures.dart';
 
-// Entrega de un recojo en tienda: datos del cliente, pasos (firma, foto,
-// documento) y la lista de productos con lo que el personal necesita para
-// ubicarlos (nombre, SKU, código de etiqueta). Los flujos de escaneo y registro
-// están en pickup_pod_scan_test.dart.
+// Entrega de un recojo en tienda: datos del cliente, pasos (foto, documento) y
+// la lista de productos con lo que el personal necesita para ubicarlos (nombre,
+// SKU, código de etiqueta). Los flujos de escaneo y registro están en
+// pickup_pod_scan_test.dart. Ya no hay firma del cliente (decisión del dueño).
 
 final _shipment = shipment(
   customerName: 'Ana Pérez',
@@ -26,41 +26,20 @@ void main() {
     expect(find.text('Teléfono: 70000000'), findsOneWidget);
   });
 
-  testWidgets('pasos numerados en el orden real: productos, firma, foto', (
+  testWidgets('pasos numerados en el orden real: productos, foto', (
     tester,
   ) async {
     await pumpPickupPod(tester, shipment: _shipment);
 
     // Los números suben en el orden real del retiro: primero escanear los
-    // productos, luego firma y foto; el documento es opcional y no lleva número.
+    // productos, luego la foto; el documento es opcional y no lleva número.
     expect(find.text('1 · Productos del pedido'), findsOneWidget);
-    expect(find.text('2 · Firma del cliente'), findsOneWidget);
-    expect(find.text('3 · Foto de entrega (obligatoria)'), findsOneWidget);
+    expect(find.text('2 · Foto de entrega (obligatoria)'), findsOneWidget);
     expect(find.text('Documento del cliente (opcional)'), findsOneWidget);
-    // Ya no se pide digitar ni escanear un "QR del cliente".
+    // Ya no hay firma del cliente ni "QR del cliente".
+    expect(find.textContaining('Firma del cliente'), findsNothing);
     expect(find.byType(TextField), findsNothing);
     expect(find.textContaining('QR del cliente'), findsNothing);
-  });
-
-  testWidgets('firmar muestra la vista previa y permite volver a firmar', (
-    tester,
-  ) async {
-    await pumpPickupPod(tester, shipment: _shipment);
-
-    await tapSign(tester);
-
-    expect(find.text('Firmado por el cliente.'), findsOneWidget);
-    expect(find.byKey(const ValueKey('signature-preview')), findsOneWidget);
-    expect(find.text('Volver a firmar'), findsOneWidget);
-  });
-
-  testWidgets('cancelar la firma la deja pendiente', (tester) async {
-    await pumpPickupPod(tester, shipment: _shipment, signs: false);
-
-    await tapSign(tester);
-
-    expect(find.text('Pedile al cliente que firme.'), findsOneWidget);
-    expect(find.text('Firma del cliente'), findsOneWidget);
   });
 
   testWidgets('lista los productos con nombre, SKU y código de etiqueta', (

@@ -14,6 +14,8 @@ enum DeliveryStatus {
   loaded('LOADED'),
   @JsonValue('IN_TRANSIT')
   inTransit('IN_TRANSIT'),
+  @JsonValue('PARTIALLY_DELIVERED')
+  partiallyDelivered('PARTIALLY_DELIVERED'),
   @JsonValue('DELIVERED')
   delivered('DELIVERED'),
   @JsonValue('FAILED')

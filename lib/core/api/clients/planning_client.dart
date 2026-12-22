@@ -13,7 +13,7 @@ import '../models/generate_plan_proposal_request.dart';
 import '../models/get_app_plans_plan_id_eta_response.dart';
 import '../models/get_app_plans_response.dart';
 import '../models/plan_envelope.dart';
-import '../models/status3.dart';
+import '../models/status4.dart';
 import '../models/strategy.dart';
 import '../models/suggest_trip_sequence_request.dart';
 import '../models/trip_candidate_list.dart';
@@ -33,6 +33,10 @@ abstract class PlanningClient {
   ///
   /// [dateTo] - Last day of the range (inclusive). The range may not exceed 31 days.
   ///
+  /// [status] - Filter by one or MORE plan statuses. Repeat (status[]=DRAFT&status[]=PUBLISHED) or CSV (status=DRAFT,PUBLISHED).
+  ///
+  /// [q] - Free-text search over the truck plate, the driver name, the origin node name, and —per stop— the order reference and the customer name.
+  ///
   /// [page] - 1-based page number for offset pagination (E-02). When present, the response is sliced and a `meta` object is added. Omitting all pagination params returns the full collection unchanged.
   ///
   /// [perPage] - Page size for offset or cursor pagination (max 200).
@@ -45,7 +49,8 @@ abstract class PlanningClient {
     @Query('date') DateTime? date,
     @Query('date_from') DateTime? dateFrom,
     @Query('date_to') DateTime? dateTo,
-    @Query('status') Status3? status,
+    @Query('status') List<Status4>? status,
+    @Query('q') String? q,
     @Query('vehicle_id') String? vehicleId,
     @Query('cursor') String? cursor,
   });

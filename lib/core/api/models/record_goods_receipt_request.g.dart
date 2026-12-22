@@ -11,7 +11,7 @@ RecordGoodsReceiptRequest _$RecordGoodsReceiptRequestFromJson(
 ) => RecordGoodsReceiptRequest(
   asnId: json['asn_id'] as String,
   lines: (json['lines'] as List<dynamic>)
-      .map((e) => Lines2.fromJson(e as Map<String, dynamic>))
+      .map((e) => Lines7.fromJson(e as Map<String, dynamic>))
       .toList(),
   sellerSkuRef: json['seller_sku_ref'] as String?,
 );

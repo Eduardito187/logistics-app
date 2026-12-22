@@ -99,6 +99,137 @@ class _CarriersClient implements CarriersClient {
   }
 
   @override
+  Future<PostAppCarriersTripsTripIdPhotosResponse> uploadCarrierDeliveryPhoto({
+    required String tripId,
+    required String shipmentId,
+    required File photo,
+    Enum0? kind,
+    String? idempotencyKey,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{};
+    final _data = FormData();
+    _data.fields.add(MapEntry('shipment_id', shipmentId));
+    _data.files.add(
+      MapEntry(
+        'photo',
+        MultipartFile.fromFileSync(
+          photo.path,
+          filename: photo.path.split(Platform.pathSeparator).last,
+        ),
+      ),
+    );
+    if (kind != null) {
+      _data.fields.add(MapEntry('kind', kind.toJson()));
+    }
+    if (idempotencyKey != null) {
+      _data.fields.add(MapEntry('idempotency_key', idempotencyKey));
+    }
+    final _options = _setStreamType<PostAppCarriersTripsTripIdPhotosResponse>(
+      Options(
+            method: 'POST',
+            headers: _headers,
+            extra: _extra,
+            contentType: 'multipart/form-data',
+          )
+          .compose(
+            _dio.options,
+            '/app/carriers/trips/${tripId}/photos',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late PostAppCarriersTripsTripIdPhotosResponse _value;
+    try {
+      _value = PostAppCarriersTripsTripIdPhotosResponse.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<PostAppCarriersTripsTripIdShipmentsShipmentIdDeliveryResponse>
+  recordCarrierShipmentDelivery({
+    required String tripId,
+    required String shipmentId,
+    CarrierShipmentDeliveryRequest? body,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(body?.toJson() ?? <String, dynamic>{});
+    final _options =
+        _setStreamType<
+          PostAppCarriersTripsTripIdShipmentsShipmentIdDeliveryResponse
+        >(
+          Options(method: 'POST', headers: _headers, extra: _extra)
+              .compose(
+                _dio.options,
+                '/app/carriers/trips/${tripId}/shipments/${shipmentId}/delivery',
+                queryParameters: queryParameters,
+                data: _data,
+              )
+              .copyWith(
+                baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl),
+              ),
+        );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late PostAppCarriersTripsTripIdShipmentsShipmentIdDeliveryResponse _value;
+    try {
+      _value =
+          PostAppCarriersTripsTripIdShipmentsShipmentIdDeliveryResponse.fromJson(
+            _result.data!,
+          );
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<PostAppCarriersTripsTripIdArrivedResponse> markCarrierTripArrived({
+    required String tripId,
+    CarrierTripArrivedRequest? body,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(body?.toJson() ?? <String, dynamic>{});
+    final _options = _setStreamType<PostAppCarriersTripsTripIdArrivedResponse>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/app/carriers/trips/${tripId}/arrived',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late PostAppCarriersTripsTripIdArrivedResponse _value;
+    try {
+      _value = PostAppCarriersTripsTripIdArrivedResponse.fromJson(
+        _result.data!,
+      );
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
   Future<PostAppCarriersTripsTripIdStartResponse> startCarrierTrip({
     required String tripId,
   }) async {

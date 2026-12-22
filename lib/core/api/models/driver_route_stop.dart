@@ -8,6 +8,7 @@ import 'delivery_mode.dart';
 import 'destination.dart';
 import 'driver_route_stop_arrival_source.dart';
 import 'driver_route_stop_status.dart';
+import 'driver_route_stop_stop_type.dart';
 import 'items3.dart';
 
 part 'driver_route_stop.g.dart';
@@ -40,6 +41,11 @@ class DriverRouteStop {
     this.destination,
     this.podConfirmation,
     this.podPhotoUrl,
+    this.stopType,
+    this.pickupNodeId,
+    this.consolidationNodeId,
+    this.codAmountCents,
+    this.codCurrency,
   });
 
   factory DriverRouteStop.fromJson(Map<String, Object?> json) =>
@@ -105,6 +111,26 @@ class DriverRouteStop {
   /// URL de la foto del POD si el disco de evidencia la expone (puede ser null en disco privado aunque exista la foto; la referencia durable vive en la entrega).
   @JsonKey(name: 'pod_photo_url')
   final String? podPhotoUrl;
+
+  /// Tipo de parada. delivery = se entrega/deja en el destino; pickup = se RECOGE del nodo (logistica inversa / consolidacion).
+  @JsonKey(name: 'stop_type')
+  final DriverRouteStopStopType? stopType;
+
+  /// Nodo de origen cuando la parada es de recojo (stop_type=pickup). Null en entregas.
+  @JsonKey(name: 'pickup_node_id')
+  final String? pickupNodeId;
+
+  /// Nodo de consolidacion destino del recojo, si aplica. Null en entregas.
+  @JsonKey(name: 'consolidation_node_id')
+  final String? consolidationNodeId;
+
+  /// Monto COD adeudado por el envio, en centavos. Null si el envio no es contra-entrega. El POD de la app lo usa para autocompletar el cobro.
+  @JsonKey(name: 'cod_amount_cents')
+  final int? codAmountCents;
+
+  /// Moneda ISO 4217 del COD. Null si no hay COD.
+  @JsonKey(name: 'cod_currency')
+  final String? codCurrency;
 
   Map<String, Object?> toJson() => _$DriverRouteStopToJson(this);
 }

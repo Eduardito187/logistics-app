@@ -54,6 +54,187 @@ class _ExecutionClient implements ExecutionClient {
   }
 
   @override
+  Future<GetAppConfigFailureReasonsResponse> listActiveFailureReasons() async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<GetAppConfigFailureReasonsResponse>(
+      Options(method: 'GET', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/app/config/failure-reasons',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late GetAppConfigFailureReasonsResponse _value;
+    try {
+      _value = GetAppConfigFailureReasonsResponse.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<GetAppAdminFailureReasonsResponse> listFailureReasons() async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<GetAppAdminFailureReasonsResponse>(
+      Options(method: 'GET', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/app/admin/failure-reasons',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late GetAppAdminFailureReasonsResponse _value;
+    try {
+      _value = GetAppAdminFailureReasonsResponse.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<PostAppAdminFailureReasonsResponse> createFailureReason({
+    required AppAdminFailureReasonsRequestBody body,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options = _setStreamType<PostAppAdminFailureReasonsResponse>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/app/admin/failure-reasons',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late PostAppAdminFailureReasonsResponse _value;
+    try {
+      _value = PostAppAdminFailureReasonsResponse.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<PutAppAdminFailureReasonsCodeResponse> updateFailureReason({
+    required String code,
+    required AppAdminFailureReasonsCodeRequestBody body,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options = _setStreamType<PutAppAdminFailureReasonsCodeResponse>(
+      Options(method: 'PUT', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/app/admin/failure-reasons/${code}',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late PutAppAdminFailureReasonsCodeResponse _value;
+    try {
+      _value = PutAppAdminFailureReasonsCodeResponse.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<DeleteAppAdminFailureReasonsCodeResponse> deactivateFailureReason({
+    required String code,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<DeleteAppAdminFailureReasonsCodeResponse>(
+      Options(method: 'DELETE', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/app/admin/failure-reasons/${code}',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late DeleteAppAdminFailureReasonsCodeResponse _value;
+    try {
+      _value = DeleteAppAdminFailureReasonsCodeResponse.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<PostAppDeliveriesShipmentIdResolveFailureResponse>
+  resolveDeliveryFailure({
+    required String shipmentId,
+    required AppDeliveriesShipmentIdResolveFailureRequestBody body,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options =
+        _setStreamType<PostAppDeliveriesShipmentIdResolveFailureResponse>(
+          Options(method: 'POST', headers: _headers, extra: _extra)
+              .compose(
+                _dio.options,
+                '/app/deliveries/${shipmentId}/resolve-failure',
+                queryParameters: queryParameters,
+                data: _data,
+              )
+              .copyWith(
+                baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl),
+              ),
+        );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late PostAppDeliveriesShipmentIdResolveFailureResponse _value;
+    try {
+      _value = PostAppDeliveriesShipmentIdResolveFailureResponse.fromJson(
+        _result.data!,
+      );
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
   Future<PostAppDeliveriesShipmentIdStoreDropResponse> recordStoreDrop({
     required String shipmentId,
     String? idempotencyKey,
@@ -83,6 +264,88 @@ class _ExecutionClient implements ExecutionClient {
     late PostAppDeliveriesShipmentIdStoreDropResponse _value;
     try {
       _value = PostAppDeliveriesShipmentIdStoreDropResponse.fromJson(
+        _result.data!,
+      );
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<PostAppDeliveriesShipmentIdCarrierHandoffResponse>
+  recordCarrierHandoff({
+    required String shipmentId,
+    required AppDeliveriesShipmentIdCarrierHandoffRequestBody body,
+    String? idempotencyKey,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{r'Idempotency-Key': idempotencyKey};
+    _headers.removeWhere((k, v) => v == null);
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options =
+        _setStreamType<PostAppDeliveriesShipmentIdCarrierHandoffResponse>(
+          Options(method: 'POST', headers: _headers, extra: _extra)
+              .compose(
+                _dio.options,
+                '/app/deliveries/${shipmentId}/carrier-handoff',
+                queryParameters: queryParameters,
+                data: _data,
+              )
+              .copyWith(
+                baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl),
+              ),
+        );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late PostAppDeliveriesShipmentIdCarrierHandoffResponse _value;
+    try {
+      _value = PostAppDeliveriesShipmentIdCarrierHandoffResponse.fromJson(
+        _result.data!,
+      );
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<GetAppDeliveriesShipmentIdCarrierHubsResponse> listCarrierHandoffHubs({
+    required String shipmentId,
+    String? cursor,
+    int? page = 1,
+    int? perPage = 50,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{
+      r'cursor': cursor,
+      r'page': page,
+      r'per_page': perPage,
+    };
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options =
+        _setStreamType<GetAppDeliveriesShipmentIdCarrierHubsResponse>(
+          Options(method: 'GET', headers: _headers, extra: _extra)
+              .compose(
+                _dio.options,
+                '/app/deliveries/${shipmentId}/carrier-hubs',
+                queryParameters: queryParameters,
+                data: _data,
+              )
+              .copyWith(
+                baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl),
+              ),
+        );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late GetAppDeliveriesShipmentIdCarrierHubsResponse _value;
+    try {
+      _value = GetAppDeliveriesShipmentIdCarrierHubsResponse.fromJson(
         _result.data!,
       );
     } on Object catch (e, s) {
@@ -133,7 +396,7 @@ class _ExecutionClient implements ExecutionClient {
   Future<PostAppDeliveriesPhotosResponse> uploadDeliveryPhoto({
     required String shipmentId,
     required File photo,
-    Enum0? kind = Enum0.pod,
+    Enum1? kind = Enum1.pod,
     String? idempotencyKey,
   }) async {
     final _extra = <String, dynamic>{};
@@ -184,7 +447,7 @@ class _ExecutionClient implements ExecutionClient {
   @override
   Future<DeliveryEvidenceCollection> captureDeliveryEvidence({
     required String shipmentId,
-    required Enum1 kind,
+    required Enum2 kind,
     required File photo,
     String? customerId,
     String? documentId,
@@ -395,6 +658,70 @@ class _ExecutionClient implements ExecutionClient {
   }
 
   @override
+  Future<PostAppDeliveriesShipmentIdSkipResponse> skipRouteStop({
+    required String shipmentId,
+    required SkipStopRequest body,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options = _setStreamType<PostAppDeliveriesShipmentIdSkipResponse>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/app/deliveries/${shipmentId}/skip',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late PostAppDeliveriesShipmentIdSkipResponse _value;
+    try {
+      _value = PostAppDeliveriesShipmentIdSkipResponse.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<PostAppDeliveriesShipmentIdUnskipResponse> unskipRouteStop({
+    required String shipmentId,
+    required UnskipStopRequest body,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options = _setStreamType<PostAppDeliveriesShipmentIdUnskipResponse>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/app/deliveries/${shipmentId}/unskip',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late PostAppDeliveriesShipmentIdUnskipResponse _value;
+    try {
+      _value = PostAppDeliveriesShipmentIdUnskipResponse.fromJson(
+        _result.data!,
+      );
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
   Future<ScanBatchResponse> recordScanBatch({
     required ScanBatchRequest body,
   }) async {
@@ -530,7 +857,7 @@ class _ExecutionClient implements ExecutionClient {
     int? page = 1,
     int? perPage = 50,
     String? nodeId,
-    Status2? status,
+    Status3? status,
     String? cursor,
   }) async {
     final _extra = <String, dynamic>{};
@@ -1035,6 +1362,42 @@ class _ExecutionClient implements ExecutionClient {
     late PostAppVehiclesVehicleIdRouteCloseResponse _value;
     try {
       _value = PostAppVehiclesVehicleIdRouteCloseResponse.fromJson(
+        _result.data!,
+      );
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<PostAppVehiclesVehicleIdRouteReorderResponse> reorderRouteStops({
+    required String vehicleId,
+    required ReorderStopsRequest body,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options =
+        _setStreamType<PostAppVehiclesVehicleIdRouteReorderResponse>(
+          Options(method: 'POST', headers: _headers, extra: _extra)
+              .compose(
+                _dio.options,
+                '/app/vehicles/${vehicleId}/route/reorder',
+                queryParameters: queryParameters,
+                data: _data,
+              )
+              .copyWith(
+                baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl),
+              ),
+        );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late PostAppVehiclesVehicleIdRouteReorderResponse _value;
+    try {
+      _value = PostAppVehiclesVehicleIdRouteReorderResponse.fromJson(
         _result.data!,
       );
     } on Object catch (e, s) {

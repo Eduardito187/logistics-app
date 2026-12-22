@@ -72,11 +72,25 @@ class FailureReasonsRepository {
     }
   }
 
+  /// Cuerpo que acepta el endpoint de administración. `allowed_resolutions` y
+  /// `default_resolution` del catálogo NO se editan por esta vía (no están en el
+  /// request del admin); se configuran del lado del backend, así que no se
+  /// mandan (el admin solo escribe label/active/exigencias/orden).
+  static Map<String, Object?> _adminBody(FailureReasonOption o) => {
+    'code': o.code,
+    'label': o.label,
+    'active': o.active,
+    'requires_photo': o.requiresPhoto,
+    'requires_note': o.requiresNote,
+    'note_label': o.noteLabel,
+    'sort_order': o.sortOrder,
+  };
+
   /// Crea un motivo nuevo.
   Future<void> create(FailureReasonOption option) => _guard(() async {
     await _dio.post<Object?>(
       '/app/admin/failure-reasons',
-      data: option.toJson(),
+      data: _adminBody(option),
     );
   });
 
@@ -87,7 +101,7 @@ class FailureReasonsRepository {
   Future<void> update(FailureReasonOption option) => _guard(() async {
     await _dio.put<Object?>(
       '/app/admin/failure-reasons/${Uri.encodeComponent(option.code)}',
-      data: option.toJson(),
+      data: _adminBody(option),
     );
   });
 

@@ -9,15 +9,21 @@ part of 'integrations_payments_webhook_request_body.dart';
 IntegrationsPaymentsWebhookRequestBody
 _$IntegrationsPaymentsWebhookRequestBodyFromJson(Map<String, dynamic> json) =>
     IntegrationsPaymentsWebhookRequestBody(
-      gatewayRef: json['gateway_ref'] as String,
+      event: json['event'] == null
+          ? null
+          : Event.fromJson(json['event'] as String),
       paymentId: json['payment_id'] as String?,
       orderId: json['order_id'] as String?,
+      gatewayRef: json['gateway_ref'] as String?,
+      reason: json['reason'] as String?,
     );
 
 Map<String, dynamic> _$IntegrationsPaymentsWebhookRequestBodyToJson(
   IntegrationsPaymentsWebhookRequestBody instance,
 ) => <String, dynamic>{
+  'event': instance.event,
   'payment_id': instance.paymentId,
   'order_id': instance.orderId,
   'gateway_ref': instance.gatewayRef,
+  'reason': instance.reason,
 };

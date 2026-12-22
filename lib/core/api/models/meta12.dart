@@ -8,11 +8,12 @@ part 'meta12.g.dart';
 
 @JsonSerializable()
 class Meta12 {
-  const Meta12({required this.count});
+  const Meta12({this.key, this.count});
 
   factory Meta12.fromJson(Map<String, Object?> json) => _$Meta12FromJson(json);
 
-  final int count;
+  final String? key;
+  final int? count;
 
   Map<String, Object?> toJson() => _$Meta12ToJson(this);
 }

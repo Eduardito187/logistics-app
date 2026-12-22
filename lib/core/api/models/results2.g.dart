@@ -8,7 +8,7 @@ part of 'results2.dart';
 
 Results2 _$Results2FromJson(Map<String, dynamic> json) => Results2(
   index: (json['index'] as num).toInt(),
-  status: Status12.fromJson(json['status'] as String),
+  status: Status17.fromJson(json['status'] as String),
   fixId: json['fix_id'] as String?,
   errors: (json['errors'] as Map<String, dynamic>?)?.map(
     (k, e) =>

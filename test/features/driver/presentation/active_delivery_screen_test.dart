@@ -236,7 +236,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(PodScreen), findsOneWidget);
     // La foto de la entrega es obligatoria, y el POD escanea el producto.
-    expect(find.text('3. Foto de entrega (obligatoria)'), findsOneWidget);
+    expect(find.text('2. Foto de entrega (obligatoria)'), findsOneWidget);
     expect(find.text('1. Productos entregados'), findsOneWidget);
   });
 

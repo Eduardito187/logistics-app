@@ -6,9 +6,12 @@ part of 'meta.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-Meta _$MetaFromJson(Map<String, dynamic> json) =>
-    Meta(count: (json['count'] as num?)?.toInt());
+Meta _$MetaFromJson(Map<String, dynamic> json) => Meta(
+  count: (json['count'] as num).toInt(),
+  shipmentId: json['shipment_id'] as String,
+);
 
 Map<String, dynamic> _$MetaToJson(Meta instance) => <String, dynamic>{
   'count': instance.count,
+  'shipment_id': instance.shipmentId,
 };

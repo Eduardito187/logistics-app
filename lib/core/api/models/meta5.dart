@@ -8,11 +8,11 @@ part 'meta5.g.dart';
 
 @JsonSerializable()
 class Meta5 {
-  const Meta5({required this.count});
+  const Meta5({this.message});
 
   factory Meta5.fromJson(Map<String, Object?> json) => _$Meta5FromJson(json);
 
-  final int count;
+  final String? message;
 
   Map<String, Object?> toJson() => _$Meta5ToJson(this);
 }

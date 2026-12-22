@@ -54,7 +54,7 @@ class _PromotionsClient implements PromotionsClient {
   Future<GetIntegrationsPromotionsResponse> listPromotions({
     int? page = 1,
     int? perPage = 50,
-    Status9? status,
+    Status14? status,
     String? cursor,
   }) async {
     final _extra = <String, dynamic>{};

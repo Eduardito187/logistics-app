@@ -20,7 +20,7 @@ void main() {
           (ref) async => buildDelivery(
             status: DeliveryStatus.failed,
             podConfirmation: 'QR-123',
-            failureReason: FailureReason.customerAbsent,
+            failureReason: 'CUSTOMER_ABSENT',
           ),
         ),
       ],

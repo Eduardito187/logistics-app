@@ -1,6 +1,4 @@
-import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,32 +20,26 @@ import '../../../core/sharing/share_service.dart';
 import '../../../core/widgets/app_snack.dart';
 import '../../../core/widgets/primary_action_footer.dart';
 import '../../../core/widgets/section_card.dart';
-import '../data/datasources/signature_file_store.dart';
 import '../domain/usecases/enqueue_delivery_photo.dart';
 import 'controllers/driver_controllers.dart';
 import 'controllers/locally_settled_stops.dart';
 import 'driver_common.dart';
-import 'signature_pad_screen.dart';
 import 'widgets/evidence_photo_preview.dart';
 
-/// Marcador de `confirmation` cuando el cliente firma en pantalla (la imagen
-/// de la firma viaja aparte como evidencia por la cola de fotos).
-const String kDigitalSignatureConfirmation = 'FIRMA_DIGITAL';
-
-/// `kind` de la firma del cliente: va al endpoint de EVIDENCIA anti-fraude
-/// (`/app/deliveries/evidence`) LIGADA al cliente (snapshot) y se valida en el
-/// backend (docs/backend-requests/2026-11-05-evidencia-ligada-al-cliente-antifraude.md).
-const String kSignatureEvidenceKind = 'signature';
+/// Marcador de `confirmation` del POD. El backend lo exige non-null para el
+/// chofer (texto libre, máx 512). Ya no hay firma del cliente (decisión del
+/// dueño: no aportaba valor); la prueba de la entrega es la FOTO obligatoria.
+const String kDeliveryConfirmation = 'ENTREGA_CONFIRMADA';
 
 /// `kind` de la foto del documento (carnet) del cliente: evidencia anti-fraude
 /// ligada al cliente; el backend hace OCR del nº y lo cruza con el documento del
 /// cliente.
 const String kDocumentEvidenceKind = 'id_document';
 
-/// Prueba de entrega (POD): producto (validado contra el envío) + firma del
-/// cliente en pantalla + foto obligatoria + GPS. El registro es offline-first;
-/// la foto y la firma se suben aparte, por la cola de fotos. (No hay "QR del
-/// cliente": el cliente no tiene un código que escanear; confirma firmando.)
+/// Prueba de entrega (POD): producto (validado contra el envío) + foto
+/// obligatoria + GPS. El registro es offline-first; la foto se sube aparte, por
+/// la cola de fotos. No hay firma del cliente (decisión del dueño: no aportaba
+/// valor); la foto es la prueba de la entrega.
 class PodScreen extends ConsumerStatefulWidget {
   const PodScreen({super.key, required this.stop});
 
@@ -72,14 +64,10 @@ class _PodScreenState extends ConsumerState<PodScreen> {
   /// saber (sin red / el backend aún no la expone). Con `null` no se exige un
   /// total: alcanza con ≥1 producto para poder cerrar (offline-first).
   int? _expectedCount;
-  String? _confirmation;
   XFile? _photo;
 
   /// Foto del documento (carnet) del cliente — evidencia anti-fraude OPCIONAL.
   XFile? _document;
-
-  /// PNG de la firma del cliente (solo si confirmó firmando en pantalla).
-  Uint8List? _signature;
   bool _busy = false;
 
   /// Cobro CONTRA ENTREGA (COD). El contrato NO expone el monto COD en los
@@ -177,10 +165,9 @@ class _PodScreenState extends ConsumerState<PodScreen> {
     // Qué falta para poder registrar, en lenguaje simple. Se muestra en el pie
     // compartido (ámbar) y, si se toca el botón sin terminar, como aviso: NUNCA
     // un botón gris y mudo. (El POD NO es un wizard de pasos forzados: el chofer
-    // escanea, firma y saca la foto en el orden que puede, todo a la vista.)
+    // escanea y saca la foto en el orden que puede, todo a la vista.)
     final missing = <String>[
       if (!_canClose) 'escaneá los productos',
-      if (_confirmation == null) 'la firma del cliente',
       if (_photo == null) 'la foto de entrega',
       if (!_codOk) 'el monto cobrado',
     ];
@@ -208,12 +195,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
             ),
             const SizedBox(height: 16),
             SectionCard(
-              title: '2. Confirmación del cliente',
-              child: _signatureStep(context),
-            ),
-            const SizedBox(height: 16),
-            SectionCard(
-              title: '3. Foto de entrega (obligatoria)',
+              title: '2. Foto de entrega (obligatoria)',
               child: _photoStep(context),
             ),
             const SizedBox(height: 16),
@@ -249,50 +231,6 @@ class _PodScreenState extends ConsumerState<PodScreen> {
           icon: const AnimatedAppIcon(AppIcon.scan),
           label: Text(
             _unitIds.isEmpty ? 'Escanear producto' : 'Escanear siguiente',
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _signatureStep(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (_signature != null) ...[
-          const Text('Firmado por el cliente.'),
-          const SizedBox(height: 8),
-          Container(
-            height: 120,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            padding: const EdgeInsets.all(8),
-            child: SignaturePreview(
-              key: const ValueKey('signature-preview'),
-              png: _signature!,
-            ),
-          ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed: _busy ? null : _shareSignature,
-              icon: const AnimatedAppIcon(AppIcon.send, size: 18),
-              label: const Text('Compartir firma'),
-            ),
-          ),
-        ] else
-          const Text('Pedile al cliente que firme.'),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: _busy ? null : _sign,
-          icon: const AnimatedAppIcon(AppIcon.signature),
-          label: Text(
-            _signature == null ? 'Firma del cliente' : 'Volver a firmar',
           ),
         ),
       ],
@@ -544,30 +482,6 @@ class _PodScreenState extends ConsumerState<PodScreen> {
     );
   }
 
-  Future<void> _sign() async {
-    final png = await captureCustomerSignature(context);
-    if (png != null && mounted) {
-      setState(() {
-        _signature = png;
-        _confirmation = kDigitalSignatureConfirmation;
-      });
-    }
-  }
-
-  /// Comparte la firma del cliente por el menú nativo (WhatsApp, correo, etc.).
-  Future<void> _shareSignature() async {
-    final sig = _signature;
-    if (sig == null || _busy) return;
-    final cliente = widget.stop.customerName ?? 'Entrega';
-    await ref
-        .read(shareServiceProvider)
-        .shareImagePng(
-          sig,
-          filename: 'firma_${widget.stop.shipmentId}.png',
-          text: 'Firma del cliente · $cliente',
-        );
-  }
-
   /// Comparte la foto de evidencia (documento/entrega) por el menú nativo.
   Future<void> _sharePhoto() async {
     final photo = _photo;
@@ -645,13 +559,13 @@ class _PodScreenState extends ConsumerState<PodScreen> {
     setState(() => _busy = true);
     try {
       // El GPS se pide primero: su posición va en el snapshot del cliente de la
-      // evidencia anti-fraude (firma/documento) y en el POD. Suele salir de la
-      // caché (se precalentó al abrir).
+      // evidencia anti-fraude (documento) y en el POD. Suele salir de la caché
+      // (se precalentó al abrir).
       final fix = await currentFix(ref);
       if (!mounted) return;
       final snapshot = _clientSnapshot(fix);
-      // La foto, la firma y el documento se encolan aparte y se suben
-      // idempotentemente (offline-first). El POD no espera a la subida.
+      // La foto y el documento se encolan aparte y se suben idempotentemente
+      // (offline-first). El POD no espera a la subida.
       final enqueue = ref.read(enqueueDeliveryPhotoProvider);
       final photo = _photo;
       if (photo != null) {
@@ -669,24 +583,6 @@ class _PodScreenState extends ConsumerState<PodScreen> {
           kind: kDocumentEvidenceKind,
           clientSnapshot: snapshot,
         );
-      }
-      final signature = _signature;
-      if (signature != null) {
-        final store = ref.read(signatureFileStoreProvider);
-        try {
-          final path = await store.save(signature);
-          await enqueue(
-            shipmentId: widget.stop.shipmentId,
-            filePath: path,
-            kind: kSignatureEvidenceKind,
-            clientSnapshot: snapshot,
-          );
-          // La cola ya copió el archivo a su directorio persistente.
-          await store.discard(path);
-        } on FileSystemException {
-          // Sin disco para la imagen no se frena la entrega: el POD viaja
-          // igual con el marcador FIRMA_DIGITAL.
-        }
       }
       if (!mounted) return;
       final now = DateTime.now();
@@ -712,7 +608,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
           lat: fix?.lat ?? 0,
           lng: fix?.lng ?? 0,
           occurredAt: now,
-          confirmation: _confirmation!,
+          confirmation: kDeliveryConfirmation,
           // La foto va por SU cola (`enqueueDeliveryPhotoProvider`) y el
           // backend la LIGA al envío cuando llega (queda `pod_photo_pending`
           // hasta entonces). NUNCA mandar una ruta inventada: el backend

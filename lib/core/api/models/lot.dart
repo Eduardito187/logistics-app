@@ -24,6 +24,7 @@ class Lot {
     required this.unitCost,
     required this.receivedAt,
     required this.goodsReceiptRef,
+    required this.expiresAt,
   });
 
   factory Lot.fromJson(Map<String, Object?> json) => _$LotFromJson(json);
@@ -50,6 +51,10 @@ class Lot {
   final DateTime receivedAt;
   @JsonKey(name: 'goods_receipt_ref')
   final String? goodsReceiptRef;
+
+  /// Lot expiry date for FEFO (null = no expiry).
+  @JsonKey(name: 'expires_at')
+  final DateTime? expiresAt;
 
   Map<String, Object?> toJson() => _$LotToJson(this);
 }

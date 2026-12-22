@@ -6,12 +6,12 @@ import 'package:json_annotation/json_annotation.dart';
 
 @JsonEnum()
 enum Status10 {
-  @JsonValue('updated')
-  updated('updated'),
-  @JsonValue('not_found')
-  notFound('not_found'),
-  @JsonValue('invalid')
-  invalid('invalid'),
+  @JsonValue('in_bond')
+  inBond('in_bond'),
+  @JsonValue('nationalized')
+  nationalized('nationalized'),
+  @JsonValue('cancelled')
+  cancelled('cancelled'),
 
   /// Default value for all unparsed values, allows backward compatibility when adding new values on the backend.
   $unknown(null);

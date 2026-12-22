@@ -8,11 +8,12 @@ part 'meta4.g.dart';
 
 @JsonSerializable()
 class Meta4 {
-  const Meta4({this.message});
+  const Meta4({this.date, this.count});
 
   factory Meta4.fromJson(Map<String, Object?> json) => _$Meta4FromJson(json);
 
-  final String? message;
+  final DateTime? date;
+  final int? count;
 
   Map<String, Object?> toJson() => _$Meta4ToJson(this);
 }

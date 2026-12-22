@@ -8,18 +8,27 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
+import '../models/app_shipments_shipment_cod_request_body.dart';
+import '../models/app_shipments_shipment_customer_pickup_request_body.dart';
+import '../models/app_shipments_shipment_service_level_request_body.dart';
 import '../models/delivery_mode.dart';
+import '../models/get_app_business_accounts_account_balance_response.dart';
 import '../models/get_app_kpis_daily_response.dart';
 import '../models/get_app_shipments_low_confidence_addresses_response.dart';
 import '../models/get_app_shipments_response.dart';
+import '../models/get_app_shipments_shipment_balance_response.dart';
+import '../models/get_app_shipments_shipment_legs_response.dart';
 import '../models/get_app_shipments_shipment_response.dart';
 import '../models/get_app_shipments_summary_response.dart';
 import '../models/order_lookup_response.dart';
 import '../models/order_source.dart';
 import '../models/post_app_shipments_reschedule_preview_response.dart';
 import '../models/post_app_shipments_reschedule_response.dart';
+import '../models/post_app_shipments_shipment_customer_pickup_response.dart';
 import '../models/post_app_shipments_shipment_geocode_response.dart';
 import '../models/post_integrations_shipments_import_response.dart';
+import '../models/put_app_shipments_shipment_cod_response.dart';
+import '../models/put_app_shipments_shipment_service_level_response.dart';
 import '../models/receive_shipment_accepted.dart';
 import '../models/receive_shipment_request.dart';
 import '../models/reschedule_shipments_request.dart';
@@ -30,6 +39,24 @@ part 'shipments_client.g.dart';
 @RestApi()
 abstract class ShipmentsClient {
   factory ShipmentsClient(Dio dio, {String? baseUrl}) = _ShipmentsClient;
+
+  /// Close shipment by customer pickup with own vehicle (OLA 4.2)
+  @POST('/app/shipments/{shipment}/customer-pickup')
+  Future<PostAppShipmentsShipmentCustomerPickupResponse> recordCustomerPickup({
+    @Path('shipment') required String shipment,
+    @Body() required AppShipmentsShipmentCustomerPickupRequestBody body,
+  });
+
+  /// Delivered vs pending balance by SKU (OLA 4.5)
+  @GET('/app/shipments/{shipment}/balance')
+  Future<GetAppShipmentsShipmentBalanceResponse> getShipmentBalance({
+    @Path('shipment') required String shipment,
+  });
+
+  /// Consolidated backorder balance for a B2B account (OLA 4.5)
+  @GET('/app/business-accounts/{account}/balance')
+  Future<GetAppBusinessAccountsAccountBalanceResponse>
+  getBusinessAccountBalance({@Path('account') required String account});
 
   /// Aggregated shipment board summary (SQL aggregates, cached ~45 s).
   ///
@@ -86,7 +113,7 @@ abstract class ShipmentsClient {
   ///
   /// [readyForPickup] - true = solo pedidos cuya recepción en su tienda destino ya se concilió y que todavía no se entregaron (el cliente puede pasar a retirarlos). Para la bandeja de recojo usarlo junto con delivery_mode=store_pickup. Accepts true/false/1/0.
   ///
-  /// [pendingPreparation] - true = only assigned shipments (PLANNED / IN_EXECUTION) whose delivery has no PREPARATION scan yet (includes labels emitted but not prepared). Accepts true/false/1/0. Not applied to meta.count_by_status.
+  /// [pendingPreparation] - true = deja solo los pedidos asignados en planificación (PLANNED / IN_EXECUTION) que TODAVÍA NO tienen una entrega de ejecución abierta: los pendientes de preparar / de asignación de vehículo (incluye los que solo tienen etiquetas emitidas). Al asignarles un vehículo se abre la entrega (= preparado) y SALEN de esta lista. false o ausente = sin filtro. Se combina en AND con los demás filtros y con el alcance por rol, e implica status ∈ {PLANNED, IN_EXECUTION}: no combinar con status=received (daría vacío). La paginación (total, cursor y has_more / next_page) respeta este filtro; solo meta.count_by_status lo ignora (los contadores por estado se calculan sobre el universo sin el filtro de estado). Accepts true/false/1/0.
   ///
   /// [deliveryDateFrom] - Promised delivery date lower bound (inclusive). Shipments without a date are excluded.
   ///
@@ -165,6 +192,28 @@ abstract class ShipmentsClient {
   @POST('/integrations/shipments/import')
   Future<PostIntegrationsShipmentsImportResponse> importShipments({
     @Part(name: 'file') required File file,
+  });
+
+  /// Shipment multi-leg itinerary with control points.
+  ///
+  /// Itinerario multi-tramo del envío (hub-and-spoke): cada tramo en orden con su punto de control (not_started / in_transit / arrived / delivered), nombres resueltos de nodo y transportadora (nunca UUID) y timestamps. Sub-recurso de la ficha de operación: mismo alcance por rol que GET /app/shipments/{shipment} (404 si no existe; 403 con su code si está fuera del alcance).
+  @GET('/app/shipments/{shipment}/legs')
+  Future<GetAppShipmentsShipmentLegsResponse> listShipmentItinerary({
+    @Path('shipment') required String shipment,
+  });
+
+  /// Set the cash-on-delivery amount of a shipment
+  @PUT('/app/shipments/{shipment}/cod')
+  Future<PutAppShipmentsShipmentCodResponse> setShipmentCod({
+    @Path('shipment') required String shipment,
+    @Body() required AppShipmentsShipmentCodRequestBody body,
+  });
+
+  /// Set the service level (and optional SLA) of a shipment
+  @PUT('/app/shipments/{shipment}/service-level')
+  Future<PutAppShipmentsShipmentServiceLevelResponse> setShipmentServiceLevel({
+    @Path('shipment') required String shipment,
+    @Body() required AppShipmentsShipmentServiceLevelRequestBody body,
   });
 
   /// Preview a (bulk) reschedule without changing anything.

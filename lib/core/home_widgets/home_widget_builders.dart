@@ -126,8 +126,9 @@ RouteDayPayload routeDayPayloadFor({
       case DriverRouteStopStatus.failed:
         failed++;
       case DriverRouteStopStatus.pending:
-      // Reprogramada: no se entregó ni falló hoy; no suma a ninguno.
+      // Reprogramada o saltada: no se entregó ni falló hoy; no suma a ninguno.
       case DriverRouteStopStatus.rescheduled:
+      case DriverRouteStopStatus.skipped:
       case DriverRouteStopStatus.$unknown:
         break;
     }

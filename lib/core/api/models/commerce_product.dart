@@ -7,7 +7,10 @@ import 'package:json_annotation/json_annotation.dart';
 import 'commerce_product_media.dart';
 import 'commerce_product_status.dart';
 import 'commerce_product_variant.dart';
+import 'product_barcode.dart';
 import 'product_physical_spec.dart';
+import 'product_priority.dart';
+import 'supplier_ref.dart';
 
 part 'commerce_product.g.dart';
 
@@ -24,6 +27,9 @@ class CommerceProduct {
     this.sellerId,
     this.categoryId,
     this.description,
+    this.barcodes,
+    this.supplier,
+    this.priority,
   });
 
   factory CommerceProduct.fromJson(Map<String, Object?> json) =>
@@ -47,6 +53,11 @@ class CommerceProduct {
   final CommerceProductStatus status;
   final List<CommerceProductVariant> variants;
   final List<CommerceProductMedia> media;
+
+  /// Factory barcodes (GTIN/EAN). SKU null means the canonical SKU.
+  final List<ProductBarcode>? barcodes;
+  final SupplierRef? supplier;
+  final ProductPriority? priority;
 
   Map<String, Object?> toJson() => _$CommerceProductToJson(this);
 }
