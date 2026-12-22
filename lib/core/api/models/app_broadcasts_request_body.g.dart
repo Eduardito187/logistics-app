@@ -9,7 +9,7 @@ part of 'app_broadcasts_request_body.dart';
 AppBroadcastsRequestBody _$AppBroadcastsRequestBodyFromJson(
   Map<String, dynamic> json,
 ) => AppBroadcastsRequestBody(
-  audience: Audience.fromJson(json['audience'] as Map<String, dynamic>),
+  audience: Audience2.fromJson(json['audience'] as Map<String, dynamic>),
   title: json['title'] as String,
   body: json['body'] as String,
   link: json['link'] as String?,

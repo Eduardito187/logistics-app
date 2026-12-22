@@ -5,7 +5,7 @@
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
-import '../models/channel_option.dart';
+import '../models/channel_option2.dart';
 import '../models/commerce_create_price_list_request.dart';
 import '../models/commerce_set_price_request.dart';
 import '../models/get_channels_pricing_price_response.dart';
@@ -28,7 +28,7 @@ abstract class PricingClient {
   @GET('/channels/pricing/price')
   Future<GetChannelsPricingPriceResponse> getPrice({
     @Query('sku') required String sku,
-    @Query('channel') ChannelOption? channel,
+    @Query('channel') ChannelOption2? channel,
   });
 
   /// List the prices of a price list.
@@ -57,7 +57,7 @@ abstract class PricingClient {
   Future<GetIntegrationsPricingPriceListsResponse> listPriceLists({
     @Query('page') int? page = 1,
     @Query('per_page') int? perPage = 50,
-    @Query('channel') ChannelOption? channel,
+    @Query('channel') ChannelOption2? channel,
     @Query('cursor') String? cursor,
   });
 

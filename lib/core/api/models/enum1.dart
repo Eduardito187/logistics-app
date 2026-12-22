@@ -4,6 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+/// Tipo de evidencia; elige el disco (pod = prueba de entrega, damage = daños). Por defecto pod.
 /// Name not received and was auto-generated.
 @JsonEnum()
 enum Enum1 {
@@ -11,10 +12,6 @@ enum Enum1 {
   pod('pod'),
   @JsonValue('damage')
   damage('damage'),
-  @JsonValue('signature')
-  signature('signature'),
-  @JsonValue('id_document')
-  idDocument('id_document'),
 
   /// Default value for all unparsed values, allows backward compatibility when adding new values on the backend.
   $unknown(null);

@@ -7,15 +7,15 @@ part of 'meta10.dart';
 // **************************************************************************
 
 Meta10 _$Meta10FromJson(Map<String, dynamic> json) => Meta10(
-  count: (json['count'] as num?)?.toInt(),
-  accepted: (json['accepted'] as num?)?.toInt(),
-  duplicate: (json['duplicate'] as num?)?.toInt(),
-  rejected: (json['rejected'] as num?)?.toInt(),
+  total: (json['total'] as num).toInt(),
+  page: (json['page'] as num).toInt(),
+  perPage: (json['per_page'] as num).toInt(),
+  lastPage: (json['last_page'] as num).toInt(),
 );
 
 Map<String, dynamic> _$Meta10ToJson(Meta10 instance) => <String, dynamic>{
-  'count': instance.count,
-  'accepted': instance.accepted,
-  'duplicate': instance.duplicate,
-  'rejected': instance.rejected,
+  'total': instance.total,
+  'page': instance.page,
+  'per_page': instance.perPage,
+  'last_page': instance.lastPage,
 };

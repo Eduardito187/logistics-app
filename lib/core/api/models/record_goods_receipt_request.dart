@@ -4,7 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'lines2.dart';
+import 'lines7.dart';
 
 part 'record_goods_receipt_request.g.dart';
 
@@ -23,7 +23,7 @@ class RecordGoodsReceiptRequest {
   final String asnId;
   @JsonKey(name: 'seller_sku_ref')
   final String? sellerSkuRef;
-  final List<Lines2> lines;
+  final List<Lines7> lines;
 
   Map<String, Object?> toJson() => _$RecordGoodsReceiptRequestToJson(this);
 }

@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/api/models/upload_delivery_photo_data.dart';
 import '../../../../core/api/models/delivery.dart';
-import '../../../../core/api/models/enum0.dart';
+import '../../../../core/api/models/enum1.dart';
 import '../../../../core/api/models/node.dart';
 import '../../../../core/api/models/node_reception_request.dart';
 import '../../../../core/api/models/node_reception_view.dart';
@@ -109,7 +109,7 @@ class StoreRemoteDataSource {
   Future<UploadDeliveryPhotoData> uploadDeliveryPhoto({
     required String shipmentId,
     required File photo,
-    Enum0 kind = Enum0.pod,
+    Enum1 kind = Enum1.pod,
   }) async {
     try {
       final response = await _ref

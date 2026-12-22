@@ -4,7 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'status11.dart';
+import 'status16.dart';
 
 part 'reception.g.dart';
 
@@ -23,7 +23,7 @@ class Reception {
   factory Reception.fromJson(Map<String, Object?> json) =>
       _$ReceptionFromJson(json);
 
-  final Status11? status;
+  final Status16? status;
   @JsonKey(name: 'expected_count')
   final int? expectedCount;
   @JsonKey(name: 'received_count')

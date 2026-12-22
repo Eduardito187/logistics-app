@@ -145,8 +145,8 @@ class _AdminRescheduleScreenState extends ConsumerState<AdminRescheduleScreen> {
           ),
           content: Text(
             failed == 0
-                ? 'Quedaron para el ${staffDate(request.newDate)}.'
-                : 'Quedaron para el ${staffDate(request.newDate)}. '
+                ? 'Quedaron para el ${staffDate(request.newDate!)}.'
+                : 'Quedaron para el ${staffDate(request.newDate!)}. '
                       '$failed no se pudieron reprogramar: revisalos.',
           ),
           actions: [

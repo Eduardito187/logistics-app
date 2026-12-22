@@ -10,13 +10,21 @@ part 'commerce_checkout_request.g.dart';
 
 @JsonSerializable()
 class CommerceCheckoutRequest {
-  const CommerceCheckoutRequest({required this.cartId, required this.shipTo});
+  const CommerceCheckoutRequest({
+    required this.cartId,
+    required this.shipTo,
+    this.orderReference,
+  });
 
   factory CommerceCheckoutRequest.fromJson(Map<String, Object?> json) =>
       _$CommerceCheckoutRequestFromJson(json);
 
   @JsonKey(name: 'cart_id')
   final String cartId;
+
+  /// Número de pedido legible que manda el servicio de origen (correlativo global, numérico o alfanumérico). Se propaga a la orden y al envío; nunca se expone el UUID. Si se omite, el pedido se identifica por su id interno.
+  @JsonKey(name: 'order_reference')
+  final String? orderReference;
   @JsonKey(name: 'ship_to')
   final CommerceShipTo shipTo;
 

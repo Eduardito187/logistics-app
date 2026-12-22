@@ -20,6 +20,7 @@ import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../data/order_lookup_data_source.dart';
 import '../domain/order_stage.dart';
+import '../domain/shipment_leg.dart';
 
 /// Consultar un pedido: escanear la etiqueta de un producto o escribir el
 /// código, y ver de quién es, qué lleva y **en qué estado está**.
@@ -348,14 +349,19 @@ class _LabelCard extends StatelessWidget {
 
 /// Estado de un pedido: etapa (la que calcula el servidor), a cuántas paradas
 /// está, sus hitos y qué lleva.
-class OrderStatusCard extends StatelessWidget {
+class OrderStatusCard extends ConsumerWidget {
   const OrderStatusCard({super.key, required this.order});
 
   final OrderLookupItem order;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    // Balance (entregado vs pendiente) e itinerario por tramos: enriquecen la
+    // ficha si el backend los expone; si no, las secciones no aparecen.
+    final balance = ref.watch(shipmentBalanceProvider(order.id)).value;
+    final legs =
+        ref.watch(shipmentItineraryProvider(order.id)).value ?? const [];
     final muted = theme.textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
@@ -419,6 +425,9 @@ class OrderStatusCard extends StatelessWidget {
           Text('Productos', style: muted),
           for (final line in order.lines)
             Text('${line.quantity} × ${line.productName}'),
+          if (balance != null && balance.totalUnits > 0)
+            _BalanceSection(balance),
+          if (legs.isNotEmpty) _LegsSection(legs),
           // El pedido se puede VER pero no operar desde este usuario (otra
           // ciudad, otra tienda, otra ruta).
           if (!order.canProcess) ...[
@@ -445,6 +454,144 @@ class OrderStatusCard extends StatelessWidget {
     OrderLookupStage.failed || OrderLookupStage.cancelled => AppIcon.cancel,
     _ => AppIcon.pending,
   };
+}
+
+/// Balance de la entrega: cuánto se entregó y cuánto falta, en total y —cuando
+/// la entrega es parcial— producto por producto. Solo aparece si el backend
+/// expone el balance del envío.
+class _BalanceSection extends StatelessWidget {
+  const _BalanceSection(this.balance);
+
+  final ShipmentBalance balance;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 10),
+        Text('Entrega', style: muted),
+        Text(
+          'Entregado ${balance.deliveredUnits} de ${balance.totalUnits}',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        // Entrega parcial: algo entregado y algo pendiente.
+        if (balance.deliveredUnits > 0 && balance.pendingUnits > 0) ...[
+          const SizedBox(height: 6),
+          const StatusPill(
+            'Entrega parcial',
+            tone: PillTone.warning,
+            icon: AppIcon.pending,
+          ),
+          const SizedBox(height: 4),
+          for (final line in balance.lines)
+            if (line.pending > 0)
+              Text(
+                'Falta ${line.pending} de ${line.total} · ${line.productName}',
+                style: muted,
+              ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Recorrido del envío por tramos (legs): cada salto entre nodos, quién lo hace
+/// y en qué punto de control va. Solo aparece si el backend expone el
+/// itinerario.
+class _LegsSection extends StatelessWidget {
+  const _LegsSection(this.legs);
+
+  final List<ShipmentLeg> legs;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 10),
+        Text('Recorrido', style: muted),
+        for (final leg in legs) _LegRow(leg),
+      ],
+    );
+  }
+}
+
+/// Una fila del recorrido: estado del tramo, el salto origen → destino y, si lo
+/// hace un transportista externo, su nombre.
+class _LegRow extends StatelessWidget {
+  const _LegRow(this.leg);
+
+  final ShipmentLeg leg;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final (icon, color) = switch (leg) {
+      _ when leg.isDone => (AppIcon.check, theme.colorScheme.primary),
+      _ when leg.isInTransit => (AppIcon.deliver, theme.colorScheme.primary),
+      _ => (AppIcon.radioUnchecked, theme.colorScheme.outline),
+    };
+    final from = leg.fromNodeName ?? leg.fromDepartment;
+    final to = leg.toNodeName ?? leg.toDepartment;
+    final route = (from != null && to != null) ? '$from → $to' : (to ?? from);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AnimatedAppIcon(
+            icon,
+            size: 18,
+            color: color,
+            excludeFromSemantics: true,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  leg.controlPointLabel.isNotEmpty
+                      ? leg.controlPointLabel
+                      : (route ?? 'Tramo ${leg.seq}'),
+                  style: leg.isDone
+                      ? null
+                      : theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                ),
+                if (route != null && leg.controlPointLabel.isNotEmpty)
+                  Text(
+                    route,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                if (leg.isThirdParty && leg.carrierName != null)
+                  Text(
+                    'Transportista: ${leg.carrierName}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Un hito del pedido con su fecha, o "pendiente" si todavía no pasó.

@@ -23,6 +23,15 @@ PublicTracking _$PublicTrackingFromJson(Map<String, dynamic> json) =>
           ? null
           : DateTime.parse(json['at_store_at'] as String),
       readyForPickup: json['ready_for_pickup'] as bool?,
+      statusLabel: json['status_label'] as String?,
+      etaWindow: json['eta_window'] == null
+          ? null
+          : PublicTrackingEtaWindow.fromJson(
+              json['eta_window'] as Map<String, dynamic>,
+            ),
+      etaSource: json['eta_source'] == null
+          ? null
+          : PublicTrackingEtaSource.fromJson(json['eta_source'] as String?),
     );
 
 Map<String, dynamic> _$PublicTrackingToJson(PublicTracking instance) =>
@@ -36,4 +45,7 @@ Map<String, dynamic> _$PublicTrackingToJson(PublicTracking instance) =>
       'stops_message': instance.stopsMessage,
       'at_store_at': instance.atStoreAt?.toIso8601String(),
       'ready_for_pickup': instance.readyForPickup,
+      'status_label': instance.statusLabel,
+      'eta_window': instance.etaWindow,
+      'eta_source': instance.etaSource,
     };

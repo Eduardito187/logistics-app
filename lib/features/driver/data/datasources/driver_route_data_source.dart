@@ -79,6 +79,41 @@ class DriverRouteDataSource {
       throw ApiException.fromDio(e);
     }
   }
+
+  /// Reordena las paradas PENDIENTES+saltadas de la ruta ABIERTA del camión.
+  /// [shipmentIds] = todos esos envíos en el orden deseado. Devuelve la ruta
+  /// actualizada (el backend es la fuente de verdad del nuevo orden).
+  ///
+  /// Dio directo: el endpoint todavía no está en el cliente generado (se
+  /// cablea al regenerar). Ver [[backend-coordination]].
+  Future<DriverRoute> reorderRouteStops({
+    required String vehicleId,
+    required List<String> shipmentIds,
+    required DateTime occurredAt,
+  }) async {
+    final dio = _ref.read(dioProvider);
+    try {
+      final response = await dio.post<Map<String, Object?>>(
+        '/app/vehicles/${Uri.encodeComponent(vehicleId)}/route/reorder',
+        data: <String, Object?>{
+          'shipment_ids': shipmentIds,
+          // Reloj del dispositivo (date-time ISO-8601).
+          'occurred_at': occurredAt.toUtc().toIso8601String(),
+        },
+      );
+      final data = response.data?['data'];
+      if (data is! Map) {
+        throw const ApiException(
+          status: 0,
+          title: 'Respuesta inesperada',
+          detail: 'No se pudo leer la ruta reordenada.',
+        );
+      }
+      return DriverRoute.fromJson(data.cast<String, Object?>());
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
 }
 
 final driverRouteDataSourceProvider = Provider<DriverRouteDataSource>(

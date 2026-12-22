@@ -13,6 +13,7 @@ import 'shipment_delivery_evidence.dart';
 import 'shipment_line.dart';
 import 'shipment_progress.dart';
 import 'shipment_status.dart';
+import 'shipment_transport_mode.dart';
 
 part 'shipment.g.dart';
 
@@ -32,6 +33,9 @@ class Shipment {
     this.deliveryMode,
     this.addressParts,
     this.shortAddress,
+    this.customerId,
+    this.transportMode,
+    this.businessAccountId,
     this.customerDocumentId,
     this.customerPhone,
     this.customerEmail,
@@ -63,6 +67,18 @@ class Shipment {
   final String externalId;
   @JsonKey(name: 'customer_name')
   final String customerName;
+
+  /// Stable customer identity (B2B/corporate). Null for retail/walk-in.
+  @JsonKey(name: 'customer_id')
+  final String? customerId;
+
+  /// Transport modality for the shipment (OLA 4.2).
+  @JsonKey(name: 'transport_mode')
+  final ShipmentTransportMode? transportMode;
+
+  /// B2B business account reference. Null for B2C.
+  @JsonKey(name: 'business_account_id')
+  final String? businessAccountId;
 
   /// Customer identity document (CI / NIT)
   @JsonKey(name: 'customer_document_id')

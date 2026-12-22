@@ -7,7 +7,7 @@ import 'package:retrofit/retrofit.dart';
 
 import '../models/get_channels_search_facets_response.dart';
 import '../models/get_channels_search_products_response.dart';
-import '../models/status8.dart';
+import '../models/status13.dart';
 
 part 'search_client.g.dart';
 
@@ -22,7 +22,7 @@ abstract class SearchClient {
   /// [cursor] - Opaque keyset cursor for the next page.
   @GET('/channels/search/products')
   Future<GetChannelsSearchProductsResponse> searchProducts({
-    @Query('status') Status8? status = Status8.published,
+    @Query('status') Status13? status = Status13.published,
     @Query('limit') int? limit = 20,
     @Query('q') String? q,
     @Query('category_id') String? categoryId,
@@ -32,6 +32,6 @@ abstract class SearchClient {
   /// Category facets (counts) for the catalog
   @GET('/channels/search/facets')
   Future<GetChannelsSearchFacetsResponse> searchFacets({
-    @Query('status') Status8? status = Status8.published,
+    @Query('status') Status13? status = Status13.published,
   });
 }

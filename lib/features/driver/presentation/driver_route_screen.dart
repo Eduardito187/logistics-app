@@ -15,6 +15,7 @@ import 'controllers/fleet_ops_controllers.dart';
 import 'controllers/locally_settled_stops.dart';
 import 'driver_vehicle_gate.dart';
 import 'odometer_screen.dart';
+import 'reorder_route_screen.dart';
 import 'widgets/route_list.dart';
 import 'widgets/route_map.dart';
 import 'widgets/route_summary.dart';
@@ -39,6 +40,15 @@ class _DriverRouteScreenState extends ConsumerState<DriverRouteScreen> {
     // confunde. Con ruta cargada, el botón del header se oculta (el estado vacío
     // ya ofrece su propio botón para armarla).
     final routeHasStops = route.value?.stops.isNotEmpty ?? false;
+    // Reordenar paradas: solo tiene sentido con dos o más paradas que todavía
+    // falten (estado efectivo pendiente, incluye lo resuelto en este teléfono).
+    final settled = ref.watch(locallySettledStopsProvider);
+    final reorderablePending = (route.value?.stops ?? const <DriverRouteStop>[])
+        .where(
+          (s) =>
+              effectiveStopStatus(s, settled) == DriverRouteStopStatus.pending,
+        )
+        .length;
     return DriverVehicleGate(
       title: 'Mi ruta de hoy',
       actions: [
@@ -50,6 +60,12 @@ class _DriverRouteScreenState extends ConsumerState<DriverRouteScreen> {
               state: _assembling ? AppIconState.loading : AppIconState.idle,
             ),
             onPressed: _assembling ? null : _assembleDailyRoute,
+          ),
+        if (reorderablePending >= 2)
+          IconButton(
+            tooltip: 'Reordenar paradas',
+            icon: const AnimatedAppIcon(AppIcon.swap),
+            onPressed: _openReorder,
           ),
         IconButton(
           tooltip: _showMap ? 'Ver lista' : 'Ver mapa',
@@ -96,6 +112,15 @@ class _DriverRouteScreenState extends ConsumerState<DriverRouteScreen> {
           },
         );
       },
+    );
+  }
+
+  /// Abre la pantalla para reordenar las paradas pendientes de la ruta.
+  void _openReorder() {
+    final data = ref.read(driverRouteProvider).value;
+    if (data == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => ReorderRouteScreen(route: data)),
     );
   }
 

@@ -34,9 +34,15 @@ abstract class OrdersClient {
   /// Get an order by id.
   ///
   /// [order] - Order id.
+  ///
+  /// [xCustomerId] - Id of the customer the caller represents. The order is returned only when it belongs to this customer; otherwise a 404 is returned (ownership is not disclosed). May also be sent as the `customer_id` query parameter.
+  ///
+  /// [customerId] - Alternative to the `X-Customer-Id` header (same meaning).
   @GET('/channels/orders/{order}')
   Future<GetChannelsOrdersOrderResponse> getOrder({
     @Path('order') required String order,
+    @Header('X-Customer-Id') String? xCustomerId,
+    @Query('customer_id') String? customerId,
   });
 
   /// Place an order from an existing cart (checkout).

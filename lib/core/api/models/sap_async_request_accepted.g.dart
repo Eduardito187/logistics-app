@@ -12,7 +12,7 @@ SapAsyncRequestAccepted _$SapAsyncRequestAcceptedFromJson(
   data: SapAsyncRequestAcceptedData.fromJson(
     json['data'] as Map<String, dynamic>,
   ),
-  meta: Meta4.fromJson(json['meta'] as Map<String, dynamic>),
+  meta: Meta5.fromJson(json['meta'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$SapAsyncRequestAcceptedToJson(

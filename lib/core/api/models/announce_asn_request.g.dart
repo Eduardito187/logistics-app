@@ -11,7 +11,7 @@ AnnounceAsnRequest _$AnnounceAsnRequestFromJson(Map<String, dynamic> json) =>
       sellerId: json['seller_id'] as String,
       warehouseId: json['warehouse_id'] as String,
       lines: (json['lines'] as List<dynamic>)
-          .map((e) => Lines.fromJson(e as Map<String, dynamic>))
+          .map((e) => Lines6.fromJson(e as Map<String, dynamic>))
           .toList(),
     );
 

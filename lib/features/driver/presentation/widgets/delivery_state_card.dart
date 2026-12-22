@@ -142,11 +142,16 @@ PillTone _deliveryStatusTone(DeliveryStatus status) => switch (status) {
   _ => PillTone.neutral,
 };
 
-String _failureReasonLabel(FailureReason reason) => switch (reason) {
-  FailureReason.customerAbsent => 'Cliente ausente',
-  FailureReason.wrongAddress => 'Dirección incorrecta',
-  FailureReason.rejected => 'Pedido rechazado',
-  FailureReason.damaged => 'Producto dañado',
-  FailureReason.other => 'Otro motivo',
-  _ => 'Motivo desconocido',
+// `failureReason` ahora es el CÓDIGO (string) del catálogo configurable por
+// admin, no un enum. Se traduce el código a una etiqueta legible para los 5
+// motivos de fábrica; cualquier otro código (creado por el admin) se muestra tal
+// cual, prettificado.
+String _failureReasonLabel(String reason) => switch (reason) {
+  'CUSTOMER_ABSENT' => 'Cliente ausente',
+  'WRONG_ADDRESS' => 'Dirección incorrecta',
+  'REJECTED' => 'Pedido rechazado',
+  'DAMAGED' => 'Producto dañado',
+  'OTHER' => 'Otro motivo',
+  '' => 'Motivo desconocido',
+  _ => reason,
 };

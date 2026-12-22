@@ -19,6 +19,7 @@ CommercePlaceOrderRequest _$CommercePlaceOrderRequestFromJson(
           json['financing'] as String,
         ),
   customerId: json['customer_id'] as String?,
+  orderReference: json['order_reference'] as String?,
   currency: json['currency'] as String?,
 );
 
@@ -26,6 +27,7 @@ Map<String, dynamic> _$CommercePlaceOrderRequestToJson(
   CommercePlaceOrderRequest instance,
 ) => <String, dynamic>{
   'customer_id': instance.customerId,
+  'order_reference': instance.orderReference,
   'currency': instance.currency,
   'financing': instance.financing,
   'ship_to': instance.shipTo,

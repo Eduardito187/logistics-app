@@ -2,13 +2,19 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, unused_import, invalid_annotation_target, unnecessary_import
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
 import '../models/accepted_envelope.dart';
 import '../models/carrier_document.dart';
+import '../models/carrier_shipment_delivery_request.dart';
+import '../models/carrier_trip_arrived_request.dart';
 import '../models/corridor_type.dart';
 import '../models/dispute_settlement_request.dart';
+import '../models/enum0.dart';
 import '../models/get_app_carriers_assignment_response.dart';
 import '../models/get_app_carriers_carrier_id_tariff_response.dart';
 import '../models/get_app_carriers_corridors_response.dart';
@@ -18,7 +24,10 @@ import '../models/get_app_carriers_settlements_response.dart';
 import '../models/get_app_carriers_settlements_settlement_id_response.dart';
 import '../models/get_app_carriers_tariffs_cheapest_response.dart';
 import '../models/mark_settlement_paid_request.dart';
+import '../models/post_app_carriers_trips_trip_id_arrived_response.dart';
 import '../models/post_app_carriers_trips_trip_id_close_response.dart';
+import '../models/post_app_carriers_trips_trip_id_photos_response.dart';
+import '../models/post_app_carriers_trips_trip_id_shipments_shipment_id_delivery_response.dart';
 import '../models/post_app_carriers_trips_trip_id_start_response.dart';
 import '../models/rate_carrier_request.dart';
 import '../models/register_carrier_request.dart';
@@ -71,6 +80,41 @@ abstract class CarriersClient {
     @Query('carrier_id') String? carrierId,
     @Query('status') String? status,
     @Query('cursor') String? cursor,
+  });
+
+  /// Upload third-party delivery evidence photo.
+  ///
+  /// El usuario transportadora sube la foto de evidencia y recibe su referencia para el POD por envio. Idempotente por Idempotency-Key.
+  ///
+  /// [kind] - Name not received and was auto-generated.
+  @MultiPart()
+  @POST('/app/carriers/trips/{tripId}/photos')
+  Future<PostAppCarriersTripsTripIdPhotosResponse> uploadCarrierDeliveryPhoto({
+    @Path('tripId') required String tripId,
+    @Part(name: 'shipment_id') required String shipmentId,
+    @Part(name: 'photo') required File photo,
+    @Part(name: 'kind') Enum0? kind,
+    @Part(name: 'idempotency_key') String? idempotencyKey,
+  });
+
+  /// Record third-party per-shipment delivery (POD).
+  ///
+  /// El usuario transportadora cierra la entrega de UN envio del viaje con foto y hora. No cierra el viaje. Idempotente por (viaje, envio).
+  @POST('/app/carriers/trips/{tripId}/shipments/{shipmentId}/delivery')
+  Future<PostAppCarriersTripsTripIdShipmentsShipmentIdDeliveryResponse>
+  recordCarrierShipmentDelivery({
+    @Path('tripId') required String tripId,
+    @Path('shipmentId') required String shipmentId,
+    @Body() CarrierShipmentDeliveryRequest? body,
+  });
+
+  /// Mark third-party trip arrived in destination city.
+  ///
+  /// Hito de coordinacion (OLA 2.2) a nivel viaje. No cierra el viaje. Idempotente.
+  @POST('/app/carriers/trips/{tripId}/arrived')
+  Future<PostAppCarriersTripsTripIdArrivedResponse> markCarrierTripArrived({
+    @Path('tripId') required String tripId,
+    @Body() CarrierTripArrivedRequest? body,
   });
 
   /// Start a carrier trip (idempotent).

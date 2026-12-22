@@ -6,12 +6,10 @@ import 'package:json_annotation/json_annotation.dart';
 
 @JsonEnum()
 enum Status7 {
-  @JsonValue('onboarding')
-  onboarding('onboarding'),
   @JsonValue('active')
   active('active'),
-  @JsonValue('suspended')
-  suspended('suspended'),
+  @JsonValue('revoked')
+  revoked('revoked'),
 
   /// Default value for all unparsed values, allows backward compatibility when adding new values on the backend.
   $unknown(null);

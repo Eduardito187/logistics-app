@@ -4,7 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'status12.dart';
+import 'status17.dart';
 
 part 'results2.g.dart';
 
@@ -23,7 +23,7 @@ class Results2 {
   final int index;
   @JsonKey(name: 'fix_id')
   final String? fixId;
-  final Status12 status;
+  final Status17 status;
   final Map<String, List<String>>? errors;
 
   Map<String, Object?> toJson() => _$Results2ToJson(this);

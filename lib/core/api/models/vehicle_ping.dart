@@ -14,6 +14,7 @@ class VehiclePing {
     required this.lng,
     required this.recordedAt,
     this.speedKph,
+    this.speedMps,
     this.heading,
     this.accuracyM,
     this.ignition,
@@ -29,8 +30,14 @@ class VehiclePing {
   final double lng;
   @JsonKey(name: 'recorded_at')
   final DateTime recordedAt;
+
+  /// Velocidad en km/h. Opcional. Si no viene y sí viene speed_mps, el backend convierte (× 3.6).
   @JsonKey(name: 'speed_kph')
   final double? speedKph;
+
+  /// Velocidad en m/s (lo que manda la app). El backend la convierte a km/h; si vienen ambas, manda speed_kph.
+  @JsonKey(name: 'speed_mps')
+  final double? speedMps;
   final int? heading;
   @JsonKey(name: 'accuracy_m')
   final double? accuracyM;

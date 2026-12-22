@@ -7,7 +7,13 @@ part of 'app_config_field.dart';
 // **************************************************************************
 
 AppConfigField _$AppConfigFieldFromJson(Map<String, dynamic> json) =>
-    AppConfigField(geofenceRadiusM: (json['geofence_radius_m'] as num).toInt());
+    AppConfigField(
+      geofenceRadiusM: (json['geofence_radius_m'] as num).toInt(),
+      signatureRequired: json['signature_required'] as bool,
+    );
 
 Map<String, dynamic> _$AppConfigFieldToJson(AppConfigField instance) =>
-    <String, dynamic>{'geofence_radius_m': instance.geofenceRadiusM};
+    <String, dynamic>{
+      'geofence_radius_m': instance.geofenceRadiusM,
+      'signature_required': instance.signatureRequired,
+    };

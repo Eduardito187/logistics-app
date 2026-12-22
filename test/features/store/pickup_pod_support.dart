@@ -10,7 +10,6 @@ import 'package:logistics_app/core/location/location_service.dart';
 import 'package:logistics_app/core/media/photo_picker.dart';
 import 'package:logistics_app/core/offline/offline_queue.dart';
 import 'package:logistics_app/core/scanning/scanner_screen.dart';
-import 'package:logistics_app/features/driver/data/datasources/signature_file_store.dart';
 import 'package:logistics_app/features/store/data/repositories/store_repository_impl.dart';
 import 'package:logistics_app/features/store/domain/usecases/enqueue_delivery_photo.dart';
 import 'package:logistics_app/features/store/domain/usecases/record_pod.dart';
@@ -22,14 +21,14 @@ import '../../support/button_finders.dart';
 import '../../support/fake_label_resolver.dart';
 import '../../support/fake_photo_picker.dart';
 import '../driver/support/driver_test_support.dart' show FakeLocationService;
-import '../driver/support/signature_test_support.dart';
 import 'fake_continuous_scanner.dart';
 import 'store_fixtures.dart';
 import 'store_test_harness.dart';
 
 // Arnés compartido del POD de recojo en tienda (mismo proceso que el chofer):
-// escanear productos → firma → foto obligatoria → documento opcional →
-// "Registrar entrega". Cámara, escáner, firma, subida y colas son falsos.
+// escanear productos → foto obligatoria → documento opcional →
+// "Registrar entrega". Cámara, escáner, subida y colas son falsos. Ya no hay
+// firma del cliente (decisión del dueño).
 
 /// Subida directa falsa: devuelve [path] (null = no se pudo, sin red).
 class FakeUploadPodPhoto extends UploadPodPhoto {
@@ -105,7 +104,6 @@ class PickupHarness {
   final pods = <Map<String, String?>>[];
   final enqueued = <Map<String, Object?>>[];
   final uploaded = <String>[];
-  final signatures = FakeSignatureFileStore();
   late FakePhotoPicker camera;
   late FakeContinuousScanner products;
 
@@ -115,7 +113,6 @@ class PickupHarness {
 /// Monta el POD de recojo de [shipment] con todo falso.
 ///
 /// - [photos]: lo que devuelve la cámara en cada toma (foto y documento).
-/// - [signs]: si `false`, el cliente cancela la firma.
 Future<PickupHarness> pumpPickupPod(
   WidgetTester tester, {
   required Shipment shipment,
@@ -123,7 +120,6 @@ Future<PickupHarness> pumpPickupPod(
   List<List<String>>? productSessions,
   List<UnitTracking>? units,
   List<String?> photos = const ['/tmp/pod.jpg'],
-  bool signs = true,
   LabelScanner? labelScanner,
   SubmitOutcome outcome = SubmitOutcome.sent,
   SubmitOutcome Function(String unitId)? outcomeFor,
@@ -166,10 +162,6 @@ Future<PickupHarness> pumpPickupPod(
         // plugin real (que en los tests nunca responde).
         locationServiceProvider.overrideWithValue(FakeLocationService()),
         photoPickerProvider.overrideWithValue(h.camera.call),
-        pickupSignatureCaptureProvider.overrideWithValue(
-          (_) async => signs ? kTinyPng : null,
-        ),
-        signatureFileStoreProvider.overrideWithValue(h.signatures),
         uploadPodPhotoProvider.overrideWith(
           (ref) => FakeUploadPodPhoto(ref, h.uploaded, path: uploadedPath),
         ),
@@ -193,11 +185,6 @@ Future<void> tapScanProducts(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> tapSign(WidgetTester tester) async {
-  await tester.tap(findButtonWithText<OutlinedButton>('Firma del cliente'));
-  await tester.pumpAndSettle();
-}
-
 Future<void> tapTakePhoto(
   WidgetTester tester, [
   String label = 'Tomar foto',
@@ -216,10 +203,9 @@ Future<void> tapRegister(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Recorre el flujo completo: escanear, firmar, foto y registrar.
+/// Recorre el flujo completo: escanear, foto y registrar.
 Future<void> deliverAll(WidgetTester tester) async {
   await tapScanProducts(tester);
-  await tapSign(tester);
   await tapTakePhoto(tester);
   await tapRegister(tester);
 }

@@ -321,7 +321,7 @@ class _AccessClient implements AccessClient {
   Future<GetAppAccessUsersResponse> listUsers({
     int? page = 1,
     int? perPage = 50,
-    Status5? status,
+    Status6? status,
     String? role,
     String? search,
     String? cursor,
@@ -566,7 +566,7 @@ class _AccessClient implements AccessClient {
 
   @override
   Future<GetAppAccessTokensResponse> listIntegrationTokens({
-    Status6? status,
+    Status7? status,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{r'status': status?.toJson()};

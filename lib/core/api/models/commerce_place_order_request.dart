@@ -17,6 +17,7 @@ class CommercePlaceOrderRequest {
     required this.lines,
     this.financing = CommercePlaceOrderRequestFinancing.cash,
     this.customerId,
+    this.orderReference,
     this.currency,
   });
 
@@ -25,6 +26,10 @@ class CommercePlaceOrderRequest {
 
   @JsonKey(name: 'customer_id')
   final String? customerId;
+
+  /// Número de pedido legible que manda el servicio de origen (correlativo global, numérico o alfanumérico). Es lo que ven el chofer y el cliente y lo que se propaga al envío; nunca se expone el UUID. Si se omite, el pedido se identifica por su id interno.
+  @JsonKey(name: 'order_reference')
+  final String? orderReference;
 
   /// ISO 4217 code; defaults to BOB when omitted.
   final String? currency;

@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
 import '../models/commerce_add_item_request.dart';
+import '../models/commerce_apply_coupon_request.dart';
 import '../models/commerce_cart_response.dart';
 import '../models/commerce_open_cart_request.dart';
 import '../models/commerce_update_item_qty_request.dart';
@@ -58,5 +59,16 @@ abstract class CartClient {
   Future<CommerceCartResponse> removeCartItem({
     @Path('cart') required String cart,
     @Path('sku') required String sku,
+  });
+
+  /// Apply or clear a coupon on the cart (M3).
+  ///
+  /// Sets (or clears, with null) the coupon code on the cart. Promotions are re-evaluated on read, so the response is the updated cart with its net total, discount and applied promotions.
+  ///
+  /// [cart] - Cart id.
+  @POST('/channels/cart/{cart}/coupon')
+  Future<CommerceCartResponse> applyCartCoupon({
+    @Path('cart') required String cart,
+    @Body() required CommerceApplyCouponRequest body,
   });
 }

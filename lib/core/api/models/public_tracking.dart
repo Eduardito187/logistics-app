@@ -4,6 +4,8 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'public_tracking_eta_source.dart';
+import 'public_tracking_eta_window.dart';
 import 'truck_position.dart';
 import 'visible_status.dart';
 
@@ -22,6 +24,9 @@ class PublicTracking {
     required this.stopsMessage,
     this.atStoreAt,
     this.readyForPickup,
+    this.statusLabel,
+    this.etaWindow,
+    this.etaSource,
   });
 
   factory PublicTracking.fromJson(Map<String, Object?> json) =>
@@ -58,6 +63,21 @@ class PublicTracking {
   ///
   @JsonKey(name: 'ready_for_pickup')
   final bool? readyForPickup;
+
+  /// Human-readable status label (English source string; also the es.json EN->ES key). Always present; derived from `status`. Clients localize via their own i18n.
+  ///
+  @JsonKey(name: 'status_label')
+  final String? statusLabel;
+
+  /// Readable arrival window derived from the predictive ETA (Track C / C3). Null when no ETA.
+  ///
+  @JsonKey(name: 'eta_window')
+  final PublicTrackingEtaWindow? etaWindow;
+
+  /// ETA provenance without leaking the internal method: "predicted" (traffic-aware, C3), "planned" (geometric fallback) or null (no ETA). Fail-open.
+  ///
+  @JsonKey(name: 'eta_source')
+  final PublicTrackingEtaSource? etaSource;
 
   Map<String, Object?> toJson() => _$PublicTrackingToJson(this);
 }

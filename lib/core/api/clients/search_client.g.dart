@@ -22,7 +22,7 @@ class _SearchClient implements SearchClient {
 
   @override
   Future<GetChannelsSearchProductsResponse> searchProducts({
-    Status8? status = Status8.published,
+    Status13? status = Status13.published,
     int? limit = 20,
     String? q,
     String? categoryId,
@@ -62,7 +62,7 @@ class _SearchClient implements SearchClient {
 
   @override
   Future<GetChannelsSearchFacetsResponse> searchFacets({
-    Status8? status = Status8.published,
+    Status13? status = Status13.published,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{r'status': status?.toJson()};
